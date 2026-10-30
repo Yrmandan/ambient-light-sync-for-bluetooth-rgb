@@ -47,7 +47,7 @@ async def ambient_sync_loop(
     ble: BLEController,
     grabber: ScreenGrabber,
     processor: ColorProcessor,
-    target_fps: float = 5.0,
+    target_fps: float = 8.0,
     reconnect_interval: float = 3.0,
     on_state_change: Optional[Callable[[], None]] = None,
 ) -> None:
@@ -177,7 +177,7 @@ def main() -> None:
     ensure_default_desktop()
     state = AppState()
     ble = BLEController()
-    processor = ColorProcessor()
+    processor = ColorProcessor(alpha=0.70)
 
     def on_tray_exit() -> None:
         state.should_exit = True
