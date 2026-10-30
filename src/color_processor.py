@@ -47,36 +47,57 @@ class ColorProcessor:
         if not filtered:
             target_r, target_g, target_b = 0.0, 0.0, 0.0
         elif norm_mode == "vibrant":
-            # Weight pixels by saturation cubed so colorful elements heavily overpower dull grey/black
-            total_w = 0.0
-            sum_r = sum_g = sum_b = 0.0
+            # Extract saturation statistics across all valid pixels
+            sats = []
             for r, g, b in filtered:
                 max_c = max(r, g, b)
                 min_c = min(r, g, b)
                 sat = (max_c - min_c) / (max_c + 1e-5)
-                weight = 0.01 + 0.99 * (sat ** 3)
+                sats.append(sat)
+
+            chromatic_count = sum(1 for s in sats if s > 0.20)
+            chroma_ratio = chromatic_count / len(sats)
+
+            # Adaptive base weight:
+            # If screen is predominantly neutral (IDE, code editor, dark desktop),
+            # use a solid base weight (0.28) so minor text/syntax tokens cannot
+            # hijack the ambient color into random neon flashes.
+            # If screen has genuine colorful scenes (games, videos), use low base weight (0.06).
+            base_w = 0.28 if chroma_ratio < 0.15 else 0.06
+            total_w = 0.0
+            sum_r = sum_g = sum_b = 0.0
+            for (r, g, b), s in zip(filtered, sats):
+                weight = base_w + (1.0 - base_w) * (s ** 2.5)
                 sum_r += r * weight
                 sum_g += g * weight
                 sum_b += b * weight
                 total_w += weight
+
             target_r = sum_r / total_w
             target_g = sum_g / total_w
             target_b = sum_b / total_w
 
-            # Boost saturation and brightness for chromatic colors
+            # Boost saturation and brightness for chromatic scenes
             if target_r > 0.0 or target_g > 0.0 or target_b > 0.0:
                 h, s, v = colorsys.rgb_to_hsv(
                     target_r / 255.0, target_g / 255.0, target_b / 255.0
                 )
-                if s > 0.001:
-                    s = min(1.0, s * 1.80)
-                    v = min(1.0, v * 1.15)
-                    r_boosted, g_boosted, b_boosted = colorsys.hsv_to_rgb(h, s, v)
-                    target_r, target_g, target_b = (
-                        r_boosted * 255.0,
-                        g_boosted * 255.0,
-                        b_boosted * 255.0,
-                    )
+                if chroma_ratio < 0.10:
+                    # Low chromatic content (IDE, text, terminal):
+                    # Dampen saturation to stay calm and neutral
+                    s = s * (chroma_ratio / 0.10)
+                elif s > 0.001:
+                    # Genuine colorful content: boost saturation up to 1.65x
+                    boost = 1.0 + min(0.65, (chroma_ratio - 0.10) * 1.5)
+                    s = min(1.0, s * boost)
+                    v = min(1.0, v * 1.10)
+
+                r_boosted, g_boosted, b_boosted = colorsys.hsv_to_rgb(h, s, v)
+                target_r, target_g, target_b = (
+                    r_boosted * 255.0,
+                    g_boosted * 255.0,
+                    b_boosted * 255.0,
+                )
         elif norm_mode == "cinema":
             # Cinema mode: warm theatrical 3000K bias tone (deepens warm amber, cuts harsh cold LED blue)
             count = len(filtered)

@@ -81,6 +81,17 @@ def test_vibrant_mode_grayscale():
     assert result == (100, 100, 100)
 
 
+def test_vibrant_mode_ide_neutral_stability():
+    """Verify vibrant mode suppresses random neon flashes when scrolling text/code."""
+    # 98% dark grey background + 2% bright yellow keyword
+    pixels = [(32, 33, 36)] * 98 + [(234, 179, 8)] * 2
+    processor = ColorProcessor()
+    res = processor.process_frame(pixels, mode="vibrant")
+    # Should stay calm and neutral, not turn into saturated yellow
+    _, s, _ = colorsys.rgb_to_hsv(res[0] / 255.0, res[1] / 255.0, res[2] / 255.0)
+    assert s < 0.15
+
+
 def test_cinema_and_balanced_modes():
     """Verify cinema mode applies warm ambient shift compared to balanced mode."""
     pixels = [(120, 140, 160)]

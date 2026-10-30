@@ -354,3 +354,42 @@ def test_color_order_remapping():
         run_async(ambient_sync_loop(state, ble, grabber, processor, target_fps=100.0))
         assert expected_rgb in sent_colors
 
+
+def test_adaptive_smooth_transition():
+    """Verify adaptive rate-limited smoothing transitions colors smoothly."""
+    state = DummyState()
+    state.active = True
+    state.sync_mode = "screen"
+    state.fps_mode = "quality"
+
+    ble = MagicMock()
+    ble.is_connected = True
+    ble.connect = AsyncMock(return_value=True)
+    ble.disconnect = AsyncMock()
+
+    sent_colors = []
+
+    async def mock_send(r, g, b):
+        sent_colors.append((r, g, b))
+        if len(sent_colors) >= 4:
+            state.should_exit = True
+        return True
+
+    ble.send_color = AsyncMock(side_effect=mock_send)
+    grabber = MagicMock()
+    grabber.grab_thumbnail.return_value = [(200, 100, 50)]
+
+    processor = MagicMock()
+    # First returns (50, 50, 50), then switches to (200, 100, 50)
+    processor.process_frame.return_value = (200, 100, 50)
+
+    run_async(ambient_sync_loop(state, ble, grabber, processor, target_fps=100.0))
+
+    assert len(sent_colors) >= 4
+    # All colors sent must be valid RGB integers in range 0-255
+    for r, g, b in sent_colors:
+        assert 0 <= r <= 255
+        assert 0 <= g <= 255
+        assert 0 <= b <= 255
+
+

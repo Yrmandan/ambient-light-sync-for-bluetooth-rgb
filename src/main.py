@@ -170,15 +170,15 @@ async def ambient_sync_loop(
                         fps_mode = getattr(state, "fps_mode", "performance").lower()
                         if fps_mode == "quality":
                             active_interval = 0.066  # ~15 FPS
-                            step = 0.90             # Instant 15 FPS responsiveness
+                            base_step = 0.45        # Silky smooth 80-120ms fluid glide
                         elif fps_mode == "balanced":
                             active_interval = 0.100  # ~10 FPS
-                            step = 0.75
+                            base_step = 0.55
                         else:
                             active_interval = 0.200  # ~5 FPS
-                            step = 0.85             # Snappy per-grab response (<0.5% CPU)
+                            base_step = 0.75        # Snappy per-grab response (<0.5% CPU)
 
-                        curr_interval = min(active_interval, grab_interval)
+                        curr_interval = 0.0 if target_fps > 30.0 else min(active_interval, grab_interval)
                         if (now - last_grab_time) >= curr_interval:
                             last_grab_time = now
                             pixels = grabber.grab_thumbnail()
@@ -188,6 +188,25 @@ async def ambient_sync_loop(
                                 brightness=state.brightness,
                             )
                             target_color = (float(tr), float(tg), float(tb))
+
+                        if current_color is None:
+                            current_color = target_color
+
+                        # Adaptive smoothing: smooth subtle shifts, accelerate large scene cuts
+                        delta = max(
+                            abs(target_color[0] - current_color[0]),
+                            abs(target_color[1] - current_color[1]),
+                            abs(target_color[2] - current_color[2]),
+                        )
+                        if delta < 1.5:
+                            # Deadband: prevent micro-flicker on near-static screens
+                            step = 1.0
+                            target_color = current_color
+                        elif delta > 60.0:
+                            # Accelerate on big scene cuts/flashes so latency stays near 0
+                            step = min(0.80, base_step + (delta - 60.0) / 200.0)
+                        else:
+                            step = base_step
 
                     if current_color is None:
                         current_color = target_color
