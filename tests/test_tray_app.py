@@ -215,6 +215,15 @@ def test_tray_app_status_item_dynamic_display():
     assert "Disconnected" in status_item.text
 
 
+def test_tray_app_update_menu_call():
+    """update_menu calls icon.update_menu safely."""
+    state = AppState()
+    app = TrayApp(state)
+    app.icon.update_menu = MagicMock()
+    app.update_menu()
+    app.icon.update_menu.assert_called_once()
+
+
 def test_tray_app_active_syncing_toggle():
     """Clicking 'Active / Syncing' toggles state.active."""
     state = AppState()

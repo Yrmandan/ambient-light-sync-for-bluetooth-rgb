@@ -271,3 +271,10 @@ class TrayApp:
     def update_icon(self, color: tuple[int, int, int]) -> None:
         """Update system tray icon with current ambient color."""
         self.icon.icon = create_icon(color)
+
+    def update_menu(self) -> None:
+        """Update system tray menu to reflect dynamic state changes."""
+        try:
+            self.icon.update_menu()
+        except Exception:
+            pass

@@ -12,6 +12,16 @@ import mss
 from PIL import Image
 
 
+def disable_captureblt() -> None:
+    """Disable CAPTUREBLT in mss Windows GDI backend to eliminate mouse cursor flicker."""
+    if sys.platform == "win32":
+        try:
+            import mss.windows.gdi as mss_gdi
+            mss_gdi.CAPTUREBLT = 0
+        except Exception:
+            pass
+
+
 def ensure_default_desktop() -> None:
     """Ensure the current thread is attached to the interactive 'default' desktop on Windows."""
     if sys.platform == "win32":
@@ -39,6 +49,7 @@ class ScreenGrabber:
             target_height: Thumbnail height in pixels (default 18).
         """
         ensure_default_desktop()
+        disable_captureblt()
         self.target_width: int = target_width
         self.target_height: int = target_height
         with warnings.catch_warnings():

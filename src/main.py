@@ -49,6 +49,7 @@ async def ambient_sync_loop(
     processor: ColorProcessor,
     target_fps: float = 15.0,
     reconnect_interval: float = 3.0,
+    on_state_change: Optional[Callable[[], None]] = None,
 ) -> None:
     """Core background async loop that coordinates screen capture, color processing, and BLE updates.
 
@@ -59,10 +60,22 @@ async def ambient_sync_loop(
         processor: ColorProcessor instance calculating smoothed RGB values.
         target_fps: Target update rate in Hz (default ~15.0).
         reconnect_interval: Minimum seconds between automatic BLE reconnection attempts.
+        on_state_change: Optional callback invoked when connection state changes.
     """
     frame_duration = 1.0 / target_fps if target_fps > 0 else 0.05
     last_reconnect_attempt = 0.0
     turned_off = False
+    last_connected_status: Optional[bool] = None
+
+    def notify_status() -> None:
+        nonlocal last_connected_status
+        if state.is_connected != last_connected_status:
+            last_connected_status = state.is_connected
+            if on_state_change is not None:
+                try:
+                    on_state_change()
+                except Exception:
+                    pass
 
     try:
         while not state.should_exit:
@@ -77,9 +90,11 @@ async def ambient_sync_loop(
                 except Exception as e:
                     logger.warning("BLE connection request failed: %s", e)
                 state.is_connected = bool(ble.is_connected)
+                notify_status()
 
             # Sync connection state
             state.is_connected = bool(ble.is_connected)
+            notify_status()
 
             if not ble.is_connected:
                 now = time.monotonic()
@@ -90,6 +105,7 @@ async def ambient_sync_loop(
                     except Exception as e:
                         logger.warning("Periodic BLE reconnect failed: %s", e)
                     state.is_connected = bool(ble.is_connected)
+                    notify_status()
 
                 await asyncio.sleep(frame_duration)
                 continue
@@ -171,7 +187,15 @@ def main() -> None:
     def run_worker() -> None:
         ensure_default_desktop()
         grabber = ScreenGrabber()
-        asyncio.run(ambient_sync_loop(state, ble, grabber, processor))
+        asyncio.run(
+            ambient_sync_loop(
+                state,
+                ble,
+                grabber,
+                processor,
+                on_state_change=tray_app.update_menu,
+            )
+        )
 
     worker_thread = threading.Thread(
         target=run_worker,
