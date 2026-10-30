@@ -24,6 +24,7 @@ class AppState:
         fps_mode: str = "performance",
         sync_mode: str = "screen",
         static_color: tuple[int, int, int] = (255, 255, 255),
+        effect_speed: float = 1.0,
     ) -> None:
         self._lock = threading.Lock()
         self._active: bool = bool(active)
@@ -36,6 +37,17 @@ class AppState:
         self._fps_mode: str = str(fps_mode).lower().strip()
         self._sync_mode: str = str(sync_mode).lower().strip()
         self._static_color: tuple[int, int, int] = tuple(int(c) for c in static_color[:3])
+        self._effect_speed: float = float(effect_speed)
+
+    @property
+    def effect_speed(self) -> float:
+        with self._lock:
+            return self._effect_speed
+
+    @effect_speed.setter
+    def effect_speed(self, value: float) -> None:
+        with self._lock:
+            self._effect_speed = max(0.1, min(10.0, float(value)))
 
     @property
     def fps_mode(self) -> str:
@@ -207,6 +219,11 @@ class TrayApp:
                 action=None,
                 enabled=False,
             ),
+            pystray.MenuItem(
+                "Open Control Panel...",
+                self._open_control_panel,
+                default=True,
+            ),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(
                 "Active / Syncing",
@@ -225,6 +242,10 @@ class TrayApp:
                     pystray.MenuItem(
                         "Static Color",
                         pystray.Menu(
+                            pystray.MenuItem(
+                                "Open Color Palette Panel...",
+                                self._open_control_panel,
+                            ),
                             pystray.MenuItem(
                                 "Pick Custom Color...",
                                 self._open_color_picker,
@@ -290,16 +311,64 @@ class TrayApp:
                                 radio=True,
                             ),
                             pystray.MenuItem(
+                                "Pulse (Breathing)",
+                                self._make_sync_mode_action("pulse"),
+                                checked=lambda it: self.state.sync_mode == "pulse",
+                                radio=True,
+                            ),
+                            pystray.MenuItem(
                                 "Strobe (Flash)",
                                 self._make_sync_mode_action("strobe"),
                                 checked=lambda it: self.state.sync_mode == "strobe",
                                 radio=True,
                             ),
                             pystray.MenuItem(
-                                "Pulse (Breathing)",
-                                self._make_sync_mode_action("pulse"),
-                                checked=lambda it: self.state.sync_mode == "pulse",
+                                "Candle / Flame Flicker",
+                                self._make_sync_mode_action("candle"),
+                                checked=lambda it: self.state.sync_mode == "candle",
                                 radio=True,
+                            ),
+                            pystray.MenuItem(
+                                "Police Pursuit",
+                                self._make_sync_mode_action("police"),
+                                checked=lambda it: self.state.sync_mode == "police",
+                                radio=True,
+                            ),
+                            pystray.MenuItem(
+                                "Party Lights",
+                                self._make_sync_mode_action("party"),
+                                checked=lambda it: self.state.sync_mode == "party",
+                                radio=True,
+                            ),
+                            pystray.Menu.SEPARATOR,
+                            pystray.MenuItem(
+                                "Effect Speed",
+                                pystray.Menu(
+                                    pystray.MenuItem(
+                                        "Slow (0.5x)",
+                                        self._make_speed_action(0.5),
+                                        checked=lambda it: abs(getattr(self.state, "effect_speed", 1.0) - 0.5) < 1e-2,
+                                        radio=True,
+                                    ),
+                                    pystray.MenuItem(
+                                        "Normal (1.0x)",
+                                        self._make_speed_action(1.0),
+                                        checked=lambda it: abs(getattr(self.state, "effect_speed", 1.0) - 1.0) < 1e-2,
+                                        radio=True,
+                                    ),
+                                    pystray.MenuItem(
+                                        "Fast (1.5x)",
+                                        self._make_speed_action(1.5),
+                                        checked=lambda it: abs(getattr(self.state, "effect_speed", 1.0) - 1.5) < 1e-2,
+                                        radio=True,
+                                    ),
+                                    pystray.MenuItem(
+                                        "Hyper (2.5x)",
+                                        self._make_speed_action(2.5),
+                                        checked=lambda it: abs(getattr(self.state, "effect_speed", 1.0) - 2.5) < 1e-2,
+                                        radio=True,
+                                    ),
+                                ),
                             ),
                         ),
                     ),
@@ -407,6 +476,12 @@ class TrayApp:
                         checked=lambda it: self.state.color_order == "RBG",
                         radio=True,
                     ),
+                    pystray.MenuItem(
+                        "BRG",
+                        self._make_order_action("BRG"),
+                        checked=lambda it: self.state.color_order == "BRG",
+                        radio=True,
+                    ),
                 ),
             ),
             pystray.Menu.SEPARATOR,
@@ -426,6 +501,18 @@ class TrayApp:
             title="Lotus Ambient Sync",
             menu=menu,
         )
+
+    def _open_control_panel(self, icon=None, item=None) -> None:
+        try:
+            from src.control_panel import ControlPanel
+            ControlPanel.open_panel(self.state)
+        except Exception:
+            pass
+
+    def _make_speed_action(self, speed: float):
+        def _action(icon=None, item=None):
+            self.state.effect_speed = speed
+        return _action
 
     def _on_toggle_active(self, icon=None, item=None) -> None:
         self.state.active = not self.state.active

@@ -82,7 +82,7 @@ def test_vibrant_mode_grayscale():
 
 
 def test_cinema_and_balanced_modes():
-    """Verify cinema mode and balanced mode preserve natural average."""
+    """Verify cinema mode applies warm ambient shift compared to balanced mode."""
     pixels = [(120, 140, 160)]
     proc_balanced = ColorProcessor()
     proc_cinema = ColorProcessor()
@@ -91,7 +91,8 @@ def test_cinema_and_balanced_modes():
     res_cinema = proc_cinema.process_frame(pixels, mode="cinema")
 
     assert res_balanced == (120, 140, 160)
-    assert res_cinema == (120, 140, 160)
+    assert res_cinema[0] > res_balanced[0]  # Warmer red channel
+    assert res_cinema[2] < res_balanced[2]  # Reduced harsh blue channel
 
 
 def test_brightness_scaling():

@@ -284,3 +284,73 @@ def test_start_ambient_bat():
     assert "start" in content
     assert "pythonw" in content
     assert "run_ambient.pyw" in content
+
+
+def test_lighting_effects_sync_loop():
+    """Verify candle, police, and party effects send valid RGB colors to BLE."""
+    for effect in ["candle", "police", "party"]:
+        state = DummyState()
+        state.active = True
+        state.sync_mode = effect
+        state.effect_speed = 1.0
+
+        ble = MagicMock()
+        ble.is_connected = True
+        ble.connect = AsyncMock(return_value=True)
+        ble.disconnect = AsyncMock()
+
+        call_count = 0
+
+        async def mock_send(r, g, b):
+            nonlocal call_count
+            call_count += 1
+            assert 0 <= r <= 255
+            assert 0 <= g <= 255
+            assert 0 <= b <= 255
+            if call_count >= 2:
+                state.should_exit = True
+            return True
+
+        ble.send_color = AsyncMock(side_effect=mock_send)
+        grabber = MagicMock()
+        processor = MagicMock()
+
+        run_async(ambient_sync_loop(state, ble, grabber, processor, target_fps=100.0))
+        assert call_count >= 2
+
+
+def test_color_order_remapping():
+    """Verify BGR, GRB, RBG, BRG color order swaps."""
+    orders = {
+        "BGR": (200, 150, 100),  # Inverted R and B from target (100, 150, 200)
+        "GRB": (150, 100, 200),  # Swapped R and G
+        "RBG": (100, 200, 150),  # Swapped G and B
+        "BRG": (200, 100, 150),  # B, R, G
+    }
+
+    for order_name, expected_rgb in orders.items():
+        state = DummyState()
+        state.active = True
+        state.sync_mode = "static"
+        state.static_color = (100, 150, 200)
+        state.color_order = order_name
+
+        ble = MagicMock()
+        ble.is_connected = True
+        ble.connect = AsyncMock(return_value=True)
+        ble.disconnect = AsyncMock()
+
+        sent_colors = []
+
+        async def mock_send(r, g, b):
+            sent_colors.append((r, g, b))
+            state.should_exit = True
+            return True
+
+        ble.send_color = AsyncMock(side_effect=mock_send)
+        grabber = MagicMock()
+        processor = MagicMock()
+
+        run_async(ambient_sync_loop(state, ble, grabber, processor, target_fps=100.0))
+        assert expected_rgb in sent_colors
+

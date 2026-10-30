@@ -2,7 +2,7 @@
 
 import threading
 import time
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 import pytest
 from PIL import Image
 
@@ -474,3 +474,75 @@ def test_tray_app_lighting_source_selection():
     assert state.sync_mode == "static"
     assert state.static_color == (255, 0, 0)
     assert state.active is True
+
+
+def test_app_state_effect_speed():
+    """Verify effect_speed property in AppState."""
+    state = AppState()
+    assert state.effect_speed == 1.0
+
+    state.effect_speed = 2.5
+    assert state.effect_speed == 2.5
+
+    # Clamping
+    state.effect_speed = 0.01
+    assert state.effect_speed == 0.1
+    state.effect_speed = 99.0
+    assert state.effect_speed == 10.0
+
+
+def test_tray_app_open_control_panel():
+    """Verify Open Control Panel menu item exists and invokes ControlPanel."""
+    state = AppState()
+    app = TrayApp(state)
+
+    cp_item = _find_menu_item(app.icon.menu, "Open Control Panel...")
+    assert cp_item is not None
+
+    with patch("src.control_panel.ControlPanel.open_panel") as mock_open:
+        cp_item(app.icon)
+        mock_open.assert_called_once_with(state)
+
+
+def test_tray_app_extended_effects():
+    """Verify Candle, Police, and Party effect menu items."""
+    state = AppState()
+    app = TrayApp(state)
+
+    source_parent = _find_menu_item(app.icon.menu, "Lighting Source")
+    effects_parent = _find_menu_item(source_parent.submenu, "Effects")
+
+    candle_item = _find_menu_item(effects_parent.submenu, "Candle / Flame Flicker")
+    police_item = _find_menu_item(effects_parent.submenu, "Police Pursuit")
+    party_item = _find_menu_item(effects_parent.submenu, "Party Lights")
+
+    assert candle_item is not None
+    assert police_item is not None
+    assert party_item is not None
+
+    candle_item(app.icon)
+    assert state.sync_mode == "candle"
+
+    police_item(app.icon)
+    assert state.sync_mode == "police"
+
+    party_item(app.icon)
+    assert state.sync_mode == "party"
+
+
+def test_tray_app_effect_speed_selection():
+    """Verify Effect Speed submenu updates state.effect_speed."""
+    state = AppState()
+    app = TrayApp(state)
+
+    source_parent = _find_menu_item(app.icon.menu, "Lighting Source")
+    effects_parent = _find_menu_item(source_parent.submenu, "Effects")
+    speed_parent = _find_menu_item(effects_parent.submenu, "Effect Speed")
+    assert speed_parent is not None
+
+    hyper_item = _find_menu_item(speed_parent.submenu, "Hyper (2.5x)")
+    assert hyper_item is not None
+
+    hyper_item(app.icon)
+    assert state.effect_speed == 2.5
+

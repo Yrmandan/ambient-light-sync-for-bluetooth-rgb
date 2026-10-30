@@ -43,27 +43,52 @@ class ColorProcessor:
         # Step 1: Letterbox / black exclusion
         filtered = [p for p in pixels if (p[0] + p[1] + p[2]) >= self.min_luminance]
 
+        norm_mode = mode.lower() if mode else "balanced"
         if not filtered:
             target_r, target_g, target_b = 0.0, 0.0, 0.0
+        elif norm_mode == "vibrant":
+            # Weight pixels by saturation cubed so colorful elements heavily overpower dull grey/black
+            total_w = 0.0
+            sum_r = sum_g = sum_b = 0.0
+            for r, g, b in filtered:
+                max_c = max(r, g, b)
+                min_c = min(r, g, b)
+                sat = (max_c - min_c) / (max_c + 1e-5)
+                weight = 0.01 + 0.99 * (sat ** 3)
+                sum_r += r * weight
+                sum_g += g * weight
+                sum_b += b * weight
+                total_w += weight
+            target_r = sum_r / total_w
+            target_g = sum_g / total_w
+            target_b = sum_b / total_w
+
+            # Boost saturation and brightness for chromatic colors
+            if target_r > 0.0 or target_g > 0.0 or target_b > 0.0:
+                h, s, v = colorsys.rgb_to_hsv(
+                    target_r / 255.0, target_g / 255.0, target_b / 255.0
+                )
+                if s > 0.001:
+                    s = min(1.0, s * 1.80)
+                    v = min(1.0, v * 1.15)
+                    r_boosted, g_boosted, b_boosted = colorsys.hsv_to_rgb(h, s, v)
+                    target_r, target_g, target_b = (
+                        r_boosted * 255.0,
+                        g_boosted * 255.0,
+                        b_boosted * 255.0,
+                    )
+        elif norm_mode == "cinema":
+            # Cinema mode: warm theatrical 3000K bias tone (deepens warm amber, cuts harsh cold LED blue)
+            count = len(filtered)
+            target_r = (sum(p[0] for p in filtered) / count) * 1.35
+            target_g = (sum(p[1] for p in filtered) / count) * 0.95
+            target_b = (sum(p[2] for p in filtered) / count) * 0.50
         else:
+            # Balanced: natural unweighted screen average
             count = len(filtered)
             target_r = sum(p[0] for p in filtered) / count
             target_g = sum(p[1] for p in filtered) / count
             target_b = sum(p[2] for p in filtered) / count
-
-        # Step 2: Mode adjustments
-        norm_mode = mode.lower() if mode else "balanced"
-        if norm_mode == "vibrant" and (target_r > 0.0 or target_g > 0.0 or target_b > 0.0):
-            h, s, v = colorsys.rgb_to_hsv(
-                target_r / 255.0, target_g / 255.0, target_b / 255.0
-            )
-            s = min(1.0, s * 1.35)
-            r_boosted, g_boosted, b_boosted = colorsys.hsv_to_rgb(h, s, v)
-            target_r, target_g, target_b = (
-                r_boosted * 255.0,
-                g_boosted * 255.0,
-                b_boosted * 255.0,
-            )
 
         # Step 3: Brightness scaling
         clamped_brightness = max(0.0, min(1.0, float(brightness)))

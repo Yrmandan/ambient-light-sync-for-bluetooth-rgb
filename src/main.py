@@ -122,32 +122,62 @@ async def ambient_sync_loop(
                 try:
                     now = time.monotonic()
                     sync_mode = getattr(state, "sync_mode", "screen").lower()
+                    speed = getattr(state, "effect_speed", 1.0)
                     if sync_mode == "static":
                         sc = getattr(state, "static_color", (255, 255, 255))
                         b = state.brightness
                         target_color = (float(sc[0]) * b, float(sc[1]) * b, float(sc[2]) * b)
+                        step = 1.0  # Instant response on hover / color picking
                     elif sync_mode == "cycle":
-                        hue = (time.monotonic() / 6.0) % 1.0
+                        hue = (time.monotonic() * speed / 5.0) % 1.0
                         r_c, g_c, b_c = colorsys.hsv_to_rgb(hue, 1.0, state.brightness)
                         target_color = (r_c * 255.0, g_c * 255.0, b_c * 255.0)
+                        step = 0.65
                     elif sync_mode == "strobe":
-                        on = int(time.monotonic() * 5.0) % 2 == 0
+                        on = int(time.monotonic() * 6.0 * speed) % 2 == 0
                         sc = getattr(state, "static_color", (255, 255, 255))
                         b = state.brightness
                         target_color = (float(sc[0]) * b, float(sc[1]) * b, float(sc[2]) * b) if on else (0.0, 0.0, 0.0)
+                        step = 1.0
                     elif sync_mode == "pulse":
-                        phase = (math.sin(time.monotonic() * 2.5) + 1.0) / 2.0
-                        factor = (0.10 + 0.90 * phase) * state.brightness
+                        phase = (math.sin(time.monotonic() * 2.5 * speed) + 1.0) / 2.0
+                        factor = (0.10 + 0.90 * (phase ** 1.5)) * state.brightness
                         sc = getattr(state, "static_color", (255, 255, 255))
                         target_color = (float(sc[0]) * factor, float(sc[1]) * factor, float(sc[2]) * factor)
+                        step = 0.65
+                    elif sync_mode == "candle":
+                        t = time.monotonic() * speed
+                        flicker = 0.70 + 0.15 * math.sin(t * 7.3) + 0.10 * math.sin(t * 13.7) + 0.05 * math.sin(t * 29.1)
+                        flicker = max(0.35, min(1.0, flicker)) * state.brightness
+                        target_color = (255.0 * flicker, 115.0 * flicker, 15.0 * flicker)
+                        step = 0.85
+                    elif sync_mode == "police":
+                        cycle_pos = (time.monotonic() * 3.5 * speed) % 2.0
+                        b = state.brightness * 255.0
+                        if cycle_pos < 1.0:
+                            sub = int(cycle_pos * 8) % 2
+                            target_color = (b, 0.0, 0.0) if sub == 0 else (0.0, 0.0, 0.0)
+                        else:
+                            sub = int((cycle_pos - 1.0) * 8) % 2
+                            target_color = (0.0, 0.0, b) if sub == 0 else (0.0, 0.0, 0.0)
+                        step = 1.0
+                    elif sync_mode == "party":
+                        hue = (int(time.monotonic() * 3.0 * speed) * 0.14) % 1.0
+                        r_c, g_c, b_c = colorsys.hsv_to_rgb(hue, 1.0, state.brightness)
+                        target_color = (r_c * 255.0, g_c * 255.0, b_c * 255.0)
+                        step = 0.90
                     else:
                         fps_mode = getattr(state, "fps_mode", "performance").lower()
                         if fps_mode == "quality":
                             active_interval = 0.066  # ~15 FPS
+                            step = 0.90             # Instant 15 FPS responsiveness
                         elif fps_mode == "balanced":
                             active_interval = 0.100  # ~10 FPS
+                            step = 0.75
                         else:
                             active_interval = 0.200  # ~5 FPS
+                            step = 0.85             # Snappy per-grab response (<0.5% CPU)
+
                         curr_interval = min(active_interval, grab_interval)
                         if (now - last_grab_time) >= curr_interval:
                             last_grab_time = now
@@ -163,8 +193,6 @@ async def ambient_sync_loop(
                         current_color = target_color
 
                     if current_color is not None:
-                        # Smooth 25Hz interpolation step towards target color
-                        step = 0.20
                         cr = current_color[0] + (target_color[0] - current_color[0]) * step
                         cg = current_color[1] + (target_color[1] - current_color[1]) * step
                         cb = current_color[2] + (target_color[2] - current_color[2]) * step
@@ -181,6 +209,10 @@ async def ambient_sync_loop(
                             out_r, out_g, out_b = out_g, out_r, out_b
                         elif order == "RBG":
                             out_r, out_g, out_b = out_r, out_b, out_g
+                        elif order == "BRG":
+                            out_r, out_g, out_b = out_b, out_r, out_g
+                        elif order == "GBR":
+                            out_r, out_g, out_b = out_g, out_b, out_r
 
                         await ble.send_color(out_r, out_g, out_b)
                 except Exception as e:
