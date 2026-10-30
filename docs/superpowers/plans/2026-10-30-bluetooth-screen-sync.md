@@ -44,11 +44,11 @@
   - `is_connected: bool` (property)
   - Helper functions: `make_color_packet(r: int, g: int, b: int) -> bytearray`, `make_turn_on_packet() -> bytearray`
 
-- [ ] **Step 1: Write test for packet formatting and BLEController**
-- [ ] **Step 2: Run test to verify it fails**
-- [ ] **Step 3: Implement `src/ble_controller.py` with auto-reconnect and packet generation**
-- [ ] **Step 4: Run test to verify it passes**
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write test for packet formatting and BLEController**
+- [x] **Step 2: Run test to verify it fails**
+- [x] **Step 3: Implement `src/ble_controller.py` with auto-reconnect and packet generation**
+- [x] **Step 4: Run test to verify it passes**
+- [x] **Step 5: Commit**
 
 ---
 
@@ -64,11 +64,11 @@
   - `grab_thumbnail() -> list[tuple[int, int, int]]` (returns list of RGB pixel tuples)
   - `close() -> None`
 
-- [ ] **Step 1: Write test for screen grabbing and thumbnail extraction**
-- [ ] **Step 2: Run test to verify it fails**
-- [ ] **Step 3: Implement `src/screen_grabber.py` using `mss` and `Pillow`**
-- [ ] **Step 4: Run test to verify it passes**
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write test for screen grabbing and thumbnail extraction**
+- [x] **Step 2: Run test to verify it fails**
+- [x] **Step 3: Implement `src/screen_grabber.py` using `mss` and `Pillow`**
+- [x] **Step 4: Run test to verify it passes**
+- [x] **Step 5: Commit**
 
 ---
 
@@ -84,11 +84,11 @@
   - `process_frame(pixels: list[tuple[int, int, int]], mode: str = "vibrant", brightness: float = 1.0) -> tuple[int, int, int]`
   - `reset() -> None`
 
-- [ ] **Step 1: Write tests for black-exclusion, vibrancy boost, brightness scaling, and EMA smoothing**
-- [ ] **Step 2: Run test to verify it fails**
-- [ ] **Step 3: Implement `src/color_processor.py`**
-- [ ] **Step 4: Run test to verify it passes**
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write tests for black-exclusion, vibrancy boost, brightness scaling, and EMA smoothing**
+- [x] **Step 2: Run test to verify it fails**
+- [x] **Step 3: Implement `src/color_processor.py`**
+- [x] **Step 4: Run test to verify it passes**
+- [x] **Step 5: Commit**
 
 ---
 
@@ -113,11 +113,11 @@
     - `run()`
     - `stop()`
 
-- [ ] **Step 1: Write tests for `AppState` thread-safe mutations and tray icon builder**
-- [ ] **Step 2: Run test to verify it fails**
-- [ ] **Step 3: Implement `src/tray_app.py` using `pystray` and `Pillow`**
-- [ ] **Step 4: Run test to verify it passes**
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write tests for `AppState` thread-safe mutations and tray icon builder**
+- [x] **Step 2: Run test to verify it fails**
+- [x] **Step 3: Implement `src/tray_app.py` using `pystray` and `Pillow`**
+- [x] **Step 4: Run test to verify it passes**
+- [x] **Step 5: Commit**
 
 ---
 
@@ -135,8 +135,8 @@
   - `async def ambient_sync_loop(state: AppState, ble: BLEController, grabber: ScreenGrabber, processor: ColorProcessor)`
   - `def main()`
 
-- [ ] **Step 1: Write mock-based integration test for `ambient_sync_loop`**
-- [ ] **Step 2: Run test to verify it fails**
-- [ ] **Step 3: Implement `src/main.py`, `run_ambient.pyw`, and `start_ambient.bat`**
-- [ ] **Step 4: Run full test suite with `pytest`**
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write mock-based integration test for `ambient_sync_loop`**
+- [x] **Step 2: Run test to verify it fails**
+- [x] **Step 3: Implement `src/main.py`, `run_ambient.pyw`, and `start_ambient.bat`**
+- [x] **Step 4: Run full test suite with `pytest`**
+- [x] **Step 5: Commit**

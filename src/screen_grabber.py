@@ -1,0 +1,80 @@
+"""High-speed screen grabber module using mss and Pillow.
+
+Captures display frames and downsamples them to a low-resolution thumbnail
+for real-time ambient color processing.
+"""
+
+from typing import Any, Optional
+import warnings
+import mss
+from PIL import Image
+
+
+class ScreenGrabber:
+    """Captures desktop screen frames and downsamples them to thumbnail dimensions.
+
+    Uses DirectX / GDI screen capture via mss and fast downsampling via Pillow.
+    """
+
+    def __init__(self, target_width: int = 32, target_height: int = 18) -> None:
+        """Initialize ScreenGrabber.
+
+        Args:
+            target_width: Thumbnail width in pixels (default 32).
+            target_height: Thumbnail height in pixels (default 18).
+        """
+        self.target_width: int = target_width
+        self.target_height: int = target_height
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            self.sct: Optional[Any] = mss.mss()
+
+        # mss.monitors[0] is all monitors combined; [1] is the primary display.
+        if len(self.sct.monitors) > 1:
+            self.monitor: dict[str, Any] = self.sct.monitors[1]
+        elif self.sct.monitors:
+            self.monitor = self.sct.monitors[0]
+        else:
+            self.monitor = {"left": 0, "top": 0, "width": 1920, "height": 1080}
+
+    def grab_thumbnail(self) -> list[tuple[int, int, int]]:
+        """Grab a desktop frame and resize it to target thumbnail dimensions.
+
+        Returns:
+            List of (R, G, B) integer tuples of length (target_width * target_height).
+
+        Raises:
+            RuntimeError: If grab_thumbnail is called after the grabber is closed.
+        """
+        if self.sct is None:
+            raise RuntimeError("ScreenGrabber is closed")
+
+        # Capture raw desktop frame
+        sct_img = self.sct.grab(self.monitor)
+
+        # Convert raw BGRA data into RGB PIL Image
+        img = Image.frombytes("RGB", sct_img.size, sct_img.bgra, "raw", "BGRX")
+
+        # Fast downsampling to thumbnail size
+        thumbnail = img.resize(
+            (self.target_width, self.target_height),
+            resample=Image.Resampling.BILINEAR,
+        )
+
+        if hasattr(thumbnail, "get_flattened_data"):
+            return list(thumbnail.get_flattened_data())
+        return list(thumbnail.getdata())
+
+    def close(self) -> None:
+        """Close the mss screen capture context and release resources."""
+        if self.sct is not None:
+            self.sct.close()
+            self.sct = None
+
+    def __enter__(self) -> "ScreenGrabber":
+        """Enter context manager."""
+        return self
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        """Exit context manager and release capture resources."""
+        self.close()
