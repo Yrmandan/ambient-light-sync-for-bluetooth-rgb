@@ -20,6 +20,7 @@ class AppState:
         is_connected: bool = False,
         should_exit: bool = False,
         request_reconnect: bool = False,
+        color_order: str = "BGR",
     ) -> None:
         self._lock = threading.Lock()
         self._active: bool = bool(active)
@@ -28,6 +29,17 @@ class AppState:
         self._is_connected: bool = bool(is_connected)
         self._should_exit: bool = bool(should_exit)
         self._request_reconnect: bool = bool(request_reconnect)
+        self._color_order: str = str(color_order).upper().strip()
+
+    @property
+    def color_order(self) -> str:
+        with self._lock:
+            return self._color_order
+
+    @color_order.setter
+    def color_order(self, value: str) -> None:
+        with self._lock:
+            self._color_order = str(value).upper().strip()
 
     @property
     def active(self) -> bool:
@@ -217,6 +229,35 @@ class TrayApp:
                     ),
                 ),
             ),
+            pystray.MenuItem(
+                "Color Sequence",
+                pystray.Menu(
+                    pystray.MenuItem(
+                        "BGR (Fix Red/Blue)",
+                        self._make_order_action("BGR"),
+                        checked=lambda it: self.state.color_order == "BGR",
+                        radio=True,
+                    ),
+                    pystray.MenuItem(
+                        "RGB (Standard)",
+                        self._make_order_action("RGB"),
+                        checked=lambda it: self.state.color_order == "RGB",
+                        radio=True,
+                    ),
+                    pystray.MenuItem(
+                        "GRB",
+                        self._make_order_action("GRB"),
+                        checked=lambda it: self.state.color_order == "GRB",
+                        radio=True,
+                    ),
+                    pystray.MenuItem(
+                        "RBG",
+                        self._make_order_action("RBG"),
+                        checked=lambda it: self.state.color_order == "RBG",
+                        radio=True,
+                    ),
+                ),
+            ),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(
                 "Reconnect Now",
@@ -246,6 +287,11 @@ class TrayApp:
     def _make_brightness_action(self, brightness: float):
         def _action(icon=None, item=None):
             self.state.brightness = brightness
+        return _action
+
+    def _make_order_action(self, order: str):
+        def _action(icon=None, item=None):
+            self.state.color_order = order
         return _action
 
     def _on_reconnect(self, icon=None, item=None) -> None:

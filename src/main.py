@@ -120,6 +120,13 @@ async def ambient_sync_loop(
                         mode=state.mode,
                         brightness=state.brightness,
                     )
+                    order = getattr(state, "color_order", "RGB").upper()
+                    if order == "BGR":
+                        r, g, b = b, g, r
+                    elif order == "GRB":
+                        r, g, b = g, r, b
+                    elif order == "RBG":
+                        r, g, b = r, b, g
                     await ble.send_color(r, g, b)
                 except Exception as e:
                     logger.warning("Error during active sync cycle: %s", e)

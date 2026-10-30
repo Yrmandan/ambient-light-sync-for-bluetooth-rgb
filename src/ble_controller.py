@@ -12,12 +12,25 @@ DEFAULT_BLE_ADDRESS = "BE:37:0C:00:3F:54"
 DEFAULT_CHAR_UUID = "0000fff3-0000-1000-8000-00805f9b34fb"
 
 
-def make_color_packet(r: Union[int, float], g: Union[int, float], b: Union[int, float]) -> bytearray:
+def make_color_packet(
+    r: Union[int, float],
+    g: Union[int, float],
+    b: Union[int, float],
+    order: str = "RGB",
+) -> bytearray:
     """Generate 9-byte packet to set static RGB color on ELK-BLEDOB / Lotus Lantern."""
     r_int = max(0, min(255, int(round(r))))
     g_int = max(0, min(255, int(round(g))))
     b_int = max(0, min(255, int(round(b))))
-    return bytearray([0x7E, 0x00, 0x05, 0x03, r_int, g_int, b_int, 0x00, 0xEF])
+    
+    # Map channels according to physical strip pin order (e.g. RGB, BGR, GRB, RBG)
+    order_clean = str(order).upper().strip()
+    mapping = {"R": r_int, "G": g_int, "B": b_int}
+    c1 = mapping.get(order_clean[0], r_int) if len(order_clean) >= 1 else r_int
+    c2 = mapping.get(order_clean[1], g_int) if len(order_clean) >= 2 else g_int
+    c3 = mapping.get(order_clean[2], b_int) if len(order_clean) >= 3 else b_int
+
+    return bytearray([0x7E, 0x00, 0x05, 0x03, c1, c2, c3, 0x00, 0xEF])
 
 
 def make_turn_on_packet() -> bytearray:
