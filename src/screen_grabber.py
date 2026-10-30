@@ -4,10 +4,25 @@ Captures display frames and downsamples them to a low-resolution thumbnail
 for real-time ambient color processing.
 """
 
+import sys
+import ctypes
 from typing import Any, Optional
 import warnings
 import mss
 from PIL import Image
+
+
+def ensure_default_desktop() -> None:
+    """Ensure the current thread is attached to the interactive 'default' desktop on Windows."""
+    if sys.platform == "win32":
+        try:
+            user32 = ctypes.windll.user32
+            # 0x10000000 is GENERIC_ALL
+            h_default = user32.OpenDesktopW("default", 0, False, 0x10000000)
+            if h_default:
+                user32.SetThreadDesktop(h_default)
+        except Exception:
+            pass
 
 
 class ScreenGrabber:
@@ -23,6 +38,7 @@ class ScreenGrabber:
             target_width: Thumbnail width in pixels (default 32).
             target_height: Thumbnail height in pixels (default 18).
         """
+        ensure_default_desktop()
         self.target_width: int = target_width
         self.target_height: int = target_height
         with warnings.catch_warnings():

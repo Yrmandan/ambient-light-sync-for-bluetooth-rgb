@@ -23,9 +23,10 @@ except ImportError:  # pragma: no cover
     BLEController = None  # type: ignore
 
 try:
-    from src.screen_grabber import ScreenGrabber
+    from src.screen_grabber import ScreenGrabber, ensure_default_desktop
 except ImportError:  # pragma: no cover
     ScreenGrabber = None  # type: ignore
+    def ensure_default_desktop(): pass
 
 try:
     from src.color_processor import ColorProcessor
@@ -147,19 +148,19 @@ def main() -> None:
     Initializes AppState, BLEController, ScreenGrabber, ColorProcessor,
     starts the background asyncio sync loop, and runs the TrayApp UI on the main thread.
     """
-    global BLEController, ScreenGrabber, ColorProcessor, AppState, TrayApp
+    global BLEController, ScreenGrabber, ColorProcessor, AppState, TrayApp, ensure_default_desktop
     if BLEController is None:
         from src.ble_controller import BLEController
     if ScreenGrabber is None:
-        from src.screen_grabber import ScreenGrabber
+        from src.screen_grabber import ScreenGrabber, ensure_default_desktop
     if ColorProcessor is None:
         from src.color_processor import ColorProcessor
     if AppState is None or TrayApp is None:
         from src.tray_app import AppState, TrayApp
 
+    ensure_default_desktop()
     state = AppState()
     ble = BLEController()
-    grabber = ScreenGrabber()
     processor = ColorProcessor()
 
     def on_tray_exit() -> None:
@@ -168,6 +169,8 @@ def main() -> None:
     tray_app = TrayApp(state, on_exit_callback=on_tray_exit)
 
     def run_worker() -> None:
+        ensure_default_desktop()
+        grabber = ScreenGrabber()
         asyncio.run(ambient_sync_loop(state, ble, grabber, processor))
 
     worker_thread = threading.Thread(
