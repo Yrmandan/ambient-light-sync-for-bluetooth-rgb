@@ -47,7 +47,7 @@ async def ambient_sync_loop(
     ble: BLEController,
     grabber: ScreenGrabber,
     processor: ColorProcessor,
-    target_fps: float = 8.0,
+    target_fps: float = 25.0,
     reconnect_interval: float = 3.0,
     on_state_change: Optional[Callable[[], None]] = None,
 ) -> None:
@@ -62,7 +62,11 @@ async def ambient_sync_loop(
         reconnect_interval: Minimum seconds between automatic BLE reconnection attempts.
         on_state_change: Optional callback invoked when connection state changes.
     """
-    frame_duration = 1.0 / target_fps if target_fps > 0 else 0.05
+    frame_duration = 1.0 / target_fps if target_fps > 0 else 0.04
+    grab_interval = 0.12 if target_fps <= 30.0 else frame_duration
+    last_grab_time = 0.0
+    current_color: Optional[tuple[float, float, float]] = None
+    target_color: tuple[float, float, float] = (0.0, 0.0, 0.0)
     last_reconnect_attempt = 0.0
     turned_off = False
     last_connected_status: Optional[bool] = None
@@ -114,24 +118,45 @@ async def ambient_sync_loop(
             if state.active:
                 turned_off = False
                 try:
-                    pixels = grabber.grab_thumbnail()
-                    r, g, b = processor.process_frame(
-                        pixels,
-                        mode=state.mode,
-                        brightness=state.brightness,
-                    )
-                    order = getattr(state, "color_order", "RGB").upper()
-                    if order == "BGR":
-                        r, g, b = b, g, r
-                    elif order == "GRB":
-                        r, g, b = g, r, b
-                    elif order == "RBG":
-                        r, g, b = r, b, g
-                    await ble.send_color(r, g, b)
+                    now = time.monotonic()
+                    if (now - last_grab_time) >= grab_interval:
+                        last_grab_time = now
+                        pixels = grabber.grab_thumbnail()
+                        tr, tg, tb = processor.process_frame(
+                            pixels,
+                            mode=state.mode,
+                            brightness=state.brightness,
+                        )
+                        target_color = (float(tr), float(tg), float(tb))
+                        if current_color is None:
+                            current_color = target_color
+
+                    if current_color is not None:
+                        # Smooth 25Hz interpolation step towards target color
+                        step = 0.20
+                        cr = current_color[0] + (target_color[0] - current_color[0]) * step
+                        cg = current_color[1] + (target_color[1] - current_color[1]) * step
+                        cb = current_color[2] + (target_color[2] - current_color[2]) * step
+                        current_color = (cr, cg, cb)
+
+                        out_r = int(round(cr))
+                        out_g = int(round(cg))
+                        out_b = int(round(cb))
+
+                        order = getattr(state, "color_order", "RGB").upper()
+                        if order == "BGR":
+                            out_r, out_g, out_b = out_b, out_g, out_r
+                        elif order == "GRB":
+                            out_r, out_g, out_b = out_g, out_r, out_b
+                        elif order == "RBG":
+                            out_r, out_g, out_b = out_r, out_b, out_g
+
+                        await ble.send_color(out_r, out_g, out_b)
                 except Exception as e:
                     logger.warning("Error during active sync cycle: %s", e)
                 state.is_connected = bool(ble.is_connected)
             else:
+                current_color = None
                 # Inactive / Paused: turn off strip once while paused
                 if not turned_off:
                     try:
