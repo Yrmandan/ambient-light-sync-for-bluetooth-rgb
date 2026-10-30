@@ -47,7 +47,7 @@ async def ambient_sync_loop(
     ble: BLEController,
     grabber: ScreenGrabber,
     processor: ColorProcessor,
-    target_fps: float = 15.0,
+    target_fps: float = 5.0,
     reconnect_interval: float = 3.0,
     on_state_change: Optional[Callable[[], None]] = None,
 ) -> None:

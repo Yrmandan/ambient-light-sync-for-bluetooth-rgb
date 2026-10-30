@@ -85,7 +85,7 @@ class ScreenGrabber:
         # Fast downsampling to thumbnail size
         thumbnail = img.resize(
             (self.target_width, self.target_height),
-            resample=Image.Resampling.BILINEAR,
+            resample=Image.Resampling.NEAREST,
         )
 
         if hasattr(thumbnail, "get_flattened_data"):
