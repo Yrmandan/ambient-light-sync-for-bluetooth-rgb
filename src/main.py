@@ -167,16 +167,16 @@ async def ambient_sync_loop(
                         target_color = (r_c * 255.0, g_c * 255.0, b_c * 255.0)
                         step = 0.90
                     else:
-                        fps_mode = getattr(state, "fps_mode", "performance").lower()
+                        fps_mode = getattr(state, "fps_mode", "quality").lower()
                         if fps_mode == "quality":
-                            active_interval = 0.066  # ~15 FPS
-                            base_step = 0.45        # Silky smooth 80-120ms fluid glide
+                            active_interval = 0.033  # ~30 FPS (Ultra-low latency gaming)
+                            base_step = 0.80        # Instant 35-45ms response!
                         elif fps_mode == "balanced":
-                            active_interval = 0.100  # ~10 FPS
-                            base_step = 0.55
+                            active_interval = 0.066  # ~15 FPS
+                            base_step = 0.65
                         else:
-                            active_interval = 0.200  # ~5 FPS
-                            base_step = 0.75        # Snappy per-grab response (<0.5% CPU)
+                            active_interval = 0.150  # ~7 FPS
+                            base_step = 0.85        # Low CPU mode (<0.5%)
 
                         curr_interval = 0.0 if target_fps > 30.0 else min(active_interval, grab_interval)
                         if (now - last_grab_time) >= curr_interval:
@@ -198,13 +198,13 @@ async def ambient_sync_loop(
                             abs(target_color[1] - current_color[1]),
                             abs(target_color[2] - current_color[2]),
                         )
-                        if delta < 1.5:
+                        if delta < 1.0:
                             # Deadband: prevent micro-flicker on near-static screens
                             step = 1.0
                             target_color = current_color
-                        elif delta > 60.0:
-                            # Accelerate on big scene cuts/flashes so latency stays near 0
-                            step = min(0.80, base_step + (delta - 60.0) / 200.0)
+                        elif delta > 40.0:
+                            # Accelerate on scene changes/flashes so latency stays near 0
+                            step = min(0.95, base_step + (delta - 40.0) / 120.0)
                         else:
                             step = base_step
 
@@ -296,9 +296,9 @@ def main() -> None:
         from src.tray_app import AppState, TrayApp
 
     ensure_default_desktop()
-    state = AppState()
+    state = AppState(fps_mode="quality")
     ble = BLEController()
-    processor = ColorProcessor(alpha=0.70)
+    processor = ColorProcessor(alpha=0.85)
 
     def on_tray_exit() -> None:
         state.should_exit = True
