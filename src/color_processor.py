@@ -136,3 +136,67 @@ class ColorProcessor:
             max(0, min(255, int(round(self.current_color[1])))),
             max(0, min(255, int(round(self.current_color[2])))),
         )
+
+
+def calibrate_hardware_color(
+    r: float | int,
+    g: float | int,
+    b: float | int,
+    green_gain: float = 0.232,
+    blue_gain: float = 0.355,
+    enabled: bool = True,
+) -> Tuple[int, int, int]:
+    """Correct for analog LED strip non-linearities and spectral luminous differences.
+
+    Analog RGB strips produce significantly more green and blue photons per PWM value than red.
+    When mixed (Yellow, Pink, Violet, White), Green and Blue swamp Red unless calibrated:
+      - Yellow (255, 255, 0) needs Green scaled down to ~48 (green_gain ~0.23).
+      - Violet (203, 0, 255) needs Blue scaled down to ~72 (blue_gain ~0.35).
+      - White (255, 255, 255) needs Green ~58 and Blue ~48 to produce True White.
+
+    Args:
+        r: Input Red component (0-255).
+        g: Input Green component (0-255).
+        b: Input Blue component (0-255).
+        green_gain: Balance gain for green in mixtures (default 0.232).
+        blue_gain: Balance gain for blue in mixtures (default 0.355).
+        enabled: Whether color calibration is active.
+
+    Returns:
+        Calibrated (R, G, B) integer tuple in [0, 255].
+    """
+    if not enabled:
+        return (
+            max(0, min(255, int(round(r)))),
+            max(0, min(255, int(round(g)))),
+            max(0, min(255, int(round(b)))),
+        )
+
+    r_f, g_f, b_f = float(r), float(g), float(b)
+    w = min(r_f, g_f, b_f)
+    r_c = max(0.0, r_f - w)
+    g_c = max(0.0, g_f - w)
+    b_c = max(0.0, b_f - w)
+
+    # Red-Green mixing (Yellows, Oranges)
+    if g_c > 0.0 and r_c > 0.0:
+        paired_g = min(r_c, g_c)
+        excess_g = max(0.0, g_c - r_c)
+        g_c = paired_g * green_gain + excess_g
+
+    # Red-Blue mixing (Pinks, Violets, Purples)
+    if b_c > 0.0 and r_c > 0.0:
+        paired_b = min(r_c, b_c)
+        excess_b = max(0.0, b_c - r_c)
+        b_c = paired_b * blue_gain + excess_b
+
+    # Neutral / White base scaling (preserves clean white balance)
+    out_r = r_c + w
+    out_g = g_c + (w * green_gain)
+    out_b = b_c + (w * (blue_gain * 0.65))
+
+    return (
+        max(0, min(255, int(round(out_r)))),
+        max(0, min(255, int(round(out_g)))),
+        max(0, min(255, int(round(out_b)))),
+    )

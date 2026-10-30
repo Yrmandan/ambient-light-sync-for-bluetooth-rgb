@@ -25,6 +25,9 @@ class AppState:
         sync_mode: str = "screen",
         static_color: tuple[int, int, int] = (255, 255, 255),
         effect_speed: float = 1.0,
+        color_calibration: bool = True,
+        calibration_green_gain: float = 0.232,
+        calibration_blue_gain: float = 0.355,
     ) -> None:
         self._lock = threading.Lock()
         self._active: bool = bool(active)
@@ -38,6 +41,39 @@ class AppState:
         self._sync_mode: str = str(sync_mode).lower().strip()
         self._static_color: tuple[int, int, int] = tuple(int(c) for c in static_color[:3])
         self._effect_speed: float = float(effect_speed)
+        self._color_calibration: bool = bool(color_calibration)
+        self._calibration_green_gain: float = float(calibration_green_gain)
+        self._calibration_blue_gain: float = float(calibration_blue_gain)
+
+    @property
+    def color_calibration(self) -> bool:
+        with self._lock:
+            return self._color_calibration
+
+    @color_calibration.setter
+    def color_calibration(self, value: bool) -> None:
+        with self._lock:
+            self._color_calibration = bool(value)
+
+    @property
+    def calibration_green_gain(self) -> float:
+        with self._lock:
+            return self._calibration_green_gain
+
+    @calibration_green_gain.setter
+    def calibration_green_gain(self, value: float) -> None:
+        with self._lock:
+            self._calibration_green_gain = max(0.01, min(1.0, float(value)))
+
+    @property
+    def calibration_blue_gain(self) -> float:
+        with self._lock:
+            return self._calibration_blue_gain
+
+    @calibration_blue_gain.setter
+    def calibration_blue_gain(self, value: float) -> None:
+        with self._lock:
+            self._calibration_blue_gain = max(0.01, min(1.0, float(value)))
 
     @property
     def effect_speed(self) -> float:

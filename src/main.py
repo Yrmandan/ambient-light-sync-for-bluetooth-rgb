@@ -221,6 +221,13 @@ async def ambient_sync_loop(
                         out_g = int(round(cg))
                         out_b = int(round(cb))
 
+                        # Apply hardware color calibration to balance physical LED lumens
+                        if getattr(state, "color_calibration", False):
+                            from src.color_processor import calibrate_hardware_color
+                            gg = getattr(state, "calibration_green_gain", 0.232)
+                            bg = getattr(state, "calibration_blue_gain", 0.355)
+                            out_r, out_g, out_b = calibrate_hardware_color(out_r, out_g, out_b, green_gain=gg, blue_gain=bg)
+
                         order = getattr(state, "color_order", "RGB").upper()
                         if order == "BGR":
                             out_r, out_g, out_b = out_b, out_g, out_r

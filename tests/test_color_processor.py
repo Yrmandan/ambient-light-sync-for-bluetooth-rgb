@@ -184,3 +184,29 @@ def test_none_or_unknown_mode_defaults_safely():
     result2 = processor.process_frame([(100, 120, 140)], mode="unknown_mode")
     assert result2 == (100, 120, 140)
 
+
+def test_calibrate_hardware_color():
+    """Verify hardware calibration corrects for Green/Blue diode dominance."""
+    from src.color_processor import calibrate_hardware_color
+
+    # White balance: (255, 255, 255) must reduce green and blue so it doesn't look blue-cyan
+    cal_white = calibrate_hardware_color(255, 255, 255)
+    assert cal_white[0] == 255
+    assert cal_white[1] < 100  # Green attenuated
+    assert cal_white[2] < 100  # Blue attenuated
+
+    # Yellow: (255, 255, 0) must reduce green so it doesn't look neon lime
+    cal_yellow = calibrate_hardware_color(255, 255, 0)
+    assert cal_yellow[0] == 255
+    assert 40 <= cal_yellow[1] <= 65
+    assert cal_yellow[2] == 0
+
+    # Primaries untouched when pure
+    assert calibrate_hardware_color(255, 0, 0) == (255, 0, 0)
+    assert calibrate_hardware_color(0, 255, 0) == (0, 255, 0)
+    assert calibrate_hardware_color(0, 0, 255) == (0, 0, 255)
+
+    # Disabled calibration returns exact values
+    assert calibrate_hardware_color(255, 255, 255, enabled=False) == (255, 255, 255)
+
+

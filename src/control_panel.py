@@ -47,18 +47,18 @@ class ControlPanel:
         root = tk.Tk()
         self.root = root
         root.title("Lotus Ambient Controller")
-        root.geometry("480x720")
+        root.geometry("490x780")
         root.resizable(False, False)
         root.configure(bg="#18181b")
 
         # Header Title & Status
         hdr_frame = tk.Frame(root, bg="#18181b")
-        hdr_frame.pack(fill="x", padx=16, pady=(12, 6))
+        hdr_frame.pack(fill="x", padx=16, pady=(10, 4))
 
         tk.Label(
             hdr_frame,
             text="Lotus Ambient Controller",
-            font=("Segoe UI", 14, "bold"),
+            font=("Segoe UI", 13, "bold"),
             bg="#18181b",
             fg="#ffffff",
         ).pack(side="left")
@@ -94,9 +94,9 @@ class ControlPanel:
             fg="#60a5fa",
             font=("Segoe UI", 9, "bold"),
         )
-        sec1.pack(fill="x", padx=14, pady=4)
+        sec1.pack(fill="x", padx=14, pady=3)
 
-        canvas_w, canvas_h = 440, 60
+        canvas_w, canvas_h = 450, 56
         canvas = tk.Canvas(
             sec1,
             width=canvas_w,
@@ -105,7 +105,7 @@ class ControlPanel:
             highlightthickness=0,
             cursor="crosshair",
         )
-        canvas.pack(padx=8, pady=(6, 4))
+        canvas.pack(padx=8, pady=(4, 3))
 
         # Draw smooth horizontal HSV rainbow with vertical value gradient
         for x in range(canvas_w):
@@ -173,7 +173,7 @@ class ControlPanel:
 
         # Precision RGB Sliders
         sliders_frame = tk.Frame(sec1, bg="#18181b")
-        sliders_frame.pack(fill="x", padx=8, pady=(2, 4))
+        sliders_frame.pack(fill="x", padx=8, pady=(2, 3))
 
         def on_slider_change(_=None):
             if self._updating_sliders:
@@ -197,20 +197,20 @@ class ControlPanel:
         g_slider = make_slider(sliders_frame, "G", "#22c55e", curr_c[1])
         b_slider = make_slider(sliders_frame, "B", "#3b82f6", curr_c[2])
 
-        # Quick preset buttons
+        # Quick preset buttons (including User's Hardware Calibrated Codes)
         presets_frame = tk.Frame(sec1, bg="#18181b")
-        presets_frame.pack(fill="x", padx=6, pady=(2, 6))
+        presets_frame.pack(fill="x", padx=6, pady=(2, 5))
 
         presets = [
+            ("True White", (255, 58, 48), "#ffffff"),
+            ("Pink", (205, 0, 25), "#ec4899"),
+            ("Yellow", (207, 48, 0), "#eab308"),
+            ("Violet", (203, 0, 72), "#a855f7"),
+            ("Warm White", (255, 38, 12), "#fed7aa"),
             ("Red", (255, 0, 0), "#ef4444"),
             ("Green", (0, 255, 0), "#22c55e"),
             ("Blue", (0, 0, 255), "#3b82f6"),
-            ("Cyan", (0, 255, 255), "#06b6d4"),
-            ("Purple", (190, 0, 255), "#a855f7"),
-            ("Yellow", (255, 230, 0), "#eab308"),
-            ("Warm Amber", (255, 120, 20), "#f97316"),
-            ("Warm White", (255, 180, 100), "#fed7aa"),
-            ("White", (255, 255, 255), "#ffffff"),
+            ("Cyan", (0, 180, 255), "#06b6d4"),
         ]
         for name, rgb, hex_c in presets:
             btn = tk.Button(
@@ -218,7 +218,7 @@ class ControlPanel:
                 text=name,
                 font=("Segoe UI", 7, "bold"),
                 bg=hex_c,
-                fg="#000000" if name in ["Warm White", "White", "Green", "Cyan", "Yellow", "Warm Amber"] else "#ffffff",
+                fg="#000000" if name in ["True White", "Warm White", "Green", "Cyan", "Yellow"] else "#ffffff",
                 relief="flat",
                 padx=2,
                 pady=2,
@@ -234,7 +234,7 @@ class ControlPanel:
             fg="#a855f7",
             font=("Segoe UI", 9, "bold"),
         )
-        sec2.pack(fill="x", padx=14, pady=4)
+        sec2.pack(fill="x", padx=14, pady=3)
 
         mode_var = tk.StringVar(value=self.state.sync_mode)
 
@@ -244,7 +244,7 @@ class ControlPanel:
             mode_var.set(m)
 
         effects_grid = tk.Frame(sec2, bg="#18181b")
-        effects_grid.pack(fill="x", padx=8, pady=3)
+        effects_grid.pack(fill="x", padx=8, pady=2)
 
         effects_list = [
             ("screen", "🖥️ Screen Sync"),
@@ -270,11 +270,11 @@ class ControlPanel:
                 activeforeground="#ffffff",
                 command=lambda m=m_id: on_sync_mode_change(m),
             )
-            rb.grid(row=row, column=col, sticky="w", padx=2, pady=2)
+            rb.grid(row=row, column=col, sticky="w", padx=2, pady=1)
 
         # Effect Speed Slider
         speed_frame = tk.Frame(sec2, bg="#18181b")
-        speed_frame.pack(fill="x", padx=8, pady=3)
+        speed_frame.pack(fill="x", padx=8, pady=2)
         tk.Label(speed_frame, text="Effect Speed:", bg="#18181b", fg="#d4d4d8", font=("Segoe UI", 8)).pack(side="left")
 
         speed_slider = tk.Scale(
@@ -294,7 +294,7 @@ class ControlPanel:
 
         # Screen Sync Tuning (Vibrant vs Cinema vs Balanced)
         sync_tune_frame = tk.Frame(sec2, bg="#18181b")
-        sync_tune_frame.pack(fill="x", padx=8, pady=3)
+        sync_tune_frame.pack(fill="x", padx=8, pady=2)
         tk.Label(sync_tune_frame, text="Ambilight Mode:", bg="#18181b", fg="#d4d4d8", font=("Segoe UI", 8)).pack(side="left")
 
         prof_var = tk.StringVar(value=self.state.mode)
@@ -326,10 +326,10 @@ class ControlPanel:
             fg="#22c55e",
             font=("Segoe UI", 9, "bold"),
         )
-        sec3.pack(fill="x", padx=14, pady=4)
+        sec3.pack(fill="x", padx=14, pady=3)
 
         fps_frame = tk.Frame(sec3, bg="#18181b")
-        fps_frame.pack(fill="x", padx=8, pady=3)
+        fps_frame.pack(fill="x", padx=8, pady=2)
 
         fps_var = tk.StringVar(value=self.state.fps_mode)
         fps_options = [
@@ -352,61 +352,92 @@ class ControlPanel:
             )
             rb.pack(side="left", padx=3)
 
-        # --- Section 4: Hardware Pinout Calibration ---
+        # --- Section 4: Hardware Color Calibration ---
         sec4 = tk.LabelFrame(
             root,
-            text=" Hardware Color Calibration (Fix Inverted Colors) ",
+            text=" Hardware Color Calibration (Fix White, Yellow, Pink, Violet) ",
             bg="#18181b",
             fg="#f59e0b",
             font=("Segoe UI", 9, "bold"),
         )
-        sec4.pack(fill="x", padx=14, pady=4)
+        sec4.pack(fill="x", padx=14, pady=3)
 
-        hint_lbl = tk.Label(
+        calib_cb_var = tk.BooleanVar(value=getattr(self.state, "color_calibration", True))
+        calib_cb = tk.Checkbutton(
             sec4,
-            text="Click [Test Red]. If strip turns Green, pick GRB. If Blue, pick BGR.",
+            text="Enable Color Calibration (prevents White turning Blue-Cyan)",
+            variable=calib_cb_var,
+            bg="#18181b",
+            fg="#38bdf8",
+            font=("Segoe UI", 8, "bold"),
+            selectcolor="#27272a",
+            activebackground="#18181b",
+            activeforeground="#38bdf8",
+            command=lambda: setattr(self.state, "color_calibration", calib_cb_var.get()),
+        )
+        calib_cb.pack(anchor="w", padx=8, pady=1)
+
+        # Green & Blue Balance Tuning Sliders
+        gain_frame = tk.Frame(sec4, bg="#18181b")
+        gain_frame.pack(fill="x", padx=8, pady=2)
+
+        tk.Label(gain_frame, text="Green Gain (Yellow):", bg="#18181b", fg="#22c55e", font=("Segoe UI", 8)).grid(row=0, column=0, sticky="w")
+        g_gain_slider = tk.Scale(
+            gain_frame, from_=0.10, to=0.50, resolution=0.01, orient="horizontal",
+            bg="#18181b", fg="#ffffff", highlightthickness=0, troughcolor="#27272a",
+            command=lambda v: setattr(self.state, "calibration_green_gain", float(v)),
+        )
+        g_gain_slider.set(getattr(self.state, "calibration_green_gain", 0.232))
+        g_gain_slider.grid(row=0, column=1, sticky="ew", padx=6)
+
+        tk.Label(gain_frame, text="Blue Gain (White/Violet):", bg="#18181b", fg="#3b82f6", font=("Segoe UI", 8)).grid(row=1, column=0, sticky="w")
+        b_gain_slider = tk.Scale(
+            gain_frame, from_=0.15, to=0.70, resolution=0.01, orient="horizontal",
+            bg="#18181b", fg="#ffffff", highlightthickness=0, troughcolor="#27272a",
+            command=lambda v: setattr(self.state, "calibration_blue_gain", float(v)),
+        )
+        b_gain_slider.set(getattr(self.state, "calibration_blue_gain", 0.355))
+        b_gain_slider.grid(row=1, column=1, sticky="ew", padx=6)
+        gain_frame.columnconfigure(1, weight=1)
+
+        # Quick Calibrated Test Buttons
+        test_lbl = tk.Label(
+            sec4,
+            text="1-Click Hardware Test (Your Calibrated Colors):",
             font=("Segoe UI", 8),
             bg="#18181b",
             fg="#a1a1aa",
         )
-        hint_lbl.pack(pady=2)
+        test_lbl.pack(pady=(2, 1))
 
-        test_btns_row = tk.Frame(sec4, bg="#18181b")
-        test_btns_row.pack(fill="x", padx=8, pady=2)
-
-        tk.Button(
-            test_btns_row,
-            text="Test Red",
-            bg="#ef4444",
-            fg="#ffffff",
-            font=("Segoe UI", 8, "bold"),
-            relief="flat",
-            command=lambda: set_color_direct(255, 0, 0),
-        ).pack(side="left", padx=3, expand=True, fill="x")
+        calib_btns_row = tk.Frame(sec4, bg="#18181b")
+        calib_btns_row.pack(fill="x", padx=6, pady=2)
 
         tk.Button(
-            test_btns_row,
-            text="Test Green",
-            bg="#22c55e",
-            fg="#000000",
-            font=("Segoe UI", 8, "bold"),
-            relief="flat",
-            command=lambda: set_color_direct(0, 255, 0),
-        ).pack(side="left", padx=3, expand=True, fill="x")
+            calib_btns_row, text="True White", bg="#ffffff", fg="#000000", font=("Segoe UI", 8, "bold"),
+            relief="flat", command=lambda: set_color_direct(255, 58, 48),
+        ).pack(side="left", padx=2, expand=True, fill="x")
 
         tk.Button(
-            test_btns_row,
-            text="Test Blue",
-            bg="#3b82f6",
-            fg="#ffffff",
-            font=("Segoe UI", 8, "bold"),
-            relief="flat",
-            command=lambda: set_color_direct(0, 0, 255),
-        ).pack(side="left", padx=3, expand=True, fill="x")
+            calib_btns_row, text="Pink (User)", bg="#ec4899", fg="#ffffff", font=("Segoe UI", 8, "bold"),
+            relief="flat", command=lambda: set_color_direct(205, 0, 25),
+        ).pack(side="left", padx=2, expand=True, fill="x")
 
+        tk.Button(
+            calib_btns_row, text="Yellow (User)", bg="#eab308", fg="#000000", font=("Segoe UI", 8, "bold"),
+            relief="flat", command=lambda: set_color_direct(207, 48, 0),
+        ).pack(side="left", padx=2, expand=True, fill="x")
+
+        tk.Button(
+            calib_btns_row, text="Violet (User)", bg="#a855f7", fg="#ffffff", font=("Segoe UI", 8, "bold"),
+            relief="flat", command=lambda: set_color_direct(203, 0, 72),
+        ).pack(side="left", padx=2, expand=True, fill="x")
+
+        # Primary Pinout sequence
         order_row = tk.Frame(sec4, bg="#18181b")
         order_row.pack(fill="x", padx=8, pady=(4, 6))
 
+        tk.Label(order_row, text="Pinout:", bg="#18181b", fg="#d4d4d8", font=("Segoe UI", 8, "bold")).pack(side="left", padx=(0, 4))
         order_var = tk.StringVar(value=self.state.color_order)
         for o_id in ["RGB", "BGR", "GRB", "RBG", "BRG"]:
             rb = tk.Radiobutton(
@@ -421,7 +452,7 @@ class ControlPanel:
                 activeforeground="#ffffff",
                 command=lambda o=o_id: setattr(self.state, "color_order", o),
             )
-            rb.pack(side="left", padx=5)
+            rb.pack(side="left", padx=3)
 
         root.protocol("WM_DELETE_WINDOW", lambda: root.withdraw())
         root.mainloop()
