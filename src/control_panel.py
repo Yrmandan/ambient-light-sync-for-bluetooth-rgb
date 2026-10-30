@@ -331,11 +331,20 @@ class ControlPanel:
         fps_frame = tk.Frame(sec3, bg="#18181b")
         fps_frame.pack(fill="x", padx=8, pady=2)
 
-        fps_var = tk.StringVar(value=self.state.fps_mode)
+        curr_fps = self.state.fps_mode
+        if curr_fps in ("30fps", "30"):
+            curr_fps = "quality"
+        elif curr_fps in ("10fps", "10"):
+            curr_fps = "balanced"
+        elif curr_fps in ("5fps", "5"):
+            curr_fps = "performance"
+        fps_var = tk.StringVar(value=curr_fps)
         fps_options = [
-            ("quality", "⚡ Quality (15 FPS - Low Latency)"),
-            ("balanced", "⚖️ Balanced (10 FPS)"),
-            ("performance", "🌱 Performance (5 FPS - <0.5% CPU)"),
+            ("quality", "30 FPS"),
+            ("15fps", "15 FPS"),
+            ("balanced", "10 FPS"),
+            ("performance", "5 FPS"),
+            ("1fps", "1 FPS"),
         ]
         for f_id, f_label in fps_options:
             rb = tk.Radiobutton(
@@ -350,7 +359,7 @@ class ControlPanel:
                 activeforeground="#ffffff",
                 command=lambda f=f_id: setattr(self.state, "fps_mode", f),
             )
-            rb.pack(side="left", padx=3)
+            rb.pack(side="left", padx=4)
 
         # --- Section 4: Hardware Color Calibration ---
         sec4 = tk.LabelFrame(

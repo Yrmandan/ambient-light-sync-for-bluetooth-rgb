@@ -167,16 +167,25 @@ async def ambient_sync_loop(
                         target_color = (r_c * 255.0, g_c * 255.0, b_c * 255.0)
                         step = 0.90
                     else:
-                        fps_mode = getattr(state, "fps_mode", "quality").lower()
-                        if fps_mode == "quality":
+                        fps_mode = str(getattr(state, "fps_mode", "quality")).lower()
+                        if fps_mode in ("30fps", "30", "quality"):
                             active_interval = 0.033  # ~30 FPS (Ultra-low latency gaming)
                             base_step = 0.80        # Instant 35-45ms response!
-                        elif fps_mode == "balanced":
-                            active_interval = 0.066  # ~15 FPS
+                        elif fps_mode in ("15fps", "15"):
+                            active_interval = 0.066  # ~15 FPS (High Quality)
+                            base_step = 0.70
+                        elif fps_mode in ("10fps", "10", "balanced"):
+                            active_interval = 0.100  # ~10 FPS (Balanced)
                             base_step = 0.65
+                        elif fps_mode in ("5fps", "5", "performance"):
+                            active_interval = 0.200  # ~5 FPS (Low CPU)
+                            base_step = 0.85
+                        elif fps_mode in ("1fps", "1", "eco"):
+                            active_interval = 1.000  # ~1 FPS (Eco / Minimal CPU)
+                            base_step = 0.95
                         else:
-                            active_interval = 0.150  # ~7 FPS
-                            base_step = 0.85        # Low CPU mode (<0.5%)
+                            active_interval = 0.033
+                            base_step = 0.80
 
                         curr_interval = 0.0 if target_fps > 30.0 else min(active_interval, grab_interval)
                         if (now - last_grab_time) >= curr_interval:

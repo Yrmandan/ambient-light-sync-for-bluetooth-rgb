@@ -414,21 +414,33 @@ class TrayApp:
                 "Capture Rate",
                 pystray.Menu(
                     pystray.MenuItem(
-                        "Quality (15 FPS)",
+                        "Quality (30 FPS - Ultra Low Latency)",
                         self._make_fps_action("quality"),
-                        checked=lambda it: self.state.fps_mode == "quality",
+                        checked=lambda it: self.state.fps_mode in ("quality", "30fps", "30"),
+                        radio=True,
+                    ),
+                    pystray.MenuItem(
+                        "15 FPS (High Quality)",
+                        self._make_fps_action("15fps"),
+                        checked=lambda it: self.state.fps_mode in ("15fps", "15"),
                         radio=True,
                     ),
                     pystray.MenuItem(
                         "Balanced (10 FPS)",
                         self._make_fps_action("balanced"),
-                        checked=lambda it: self.state.fps_mode == "balanced",
+                        checked=lambda it: self.state.fps_mode in ("balanced", "10fps", "10"),
                         radio=True,
                     ),
                     pystray.MenuItem(
                         "Performance (5 FPS - Low CPU)",
                         self._make_fps_action("performance"),
-                        checked=lambda it: self.state.fps_mode == "performance",
+                        checked=lambda it: self.state.fps_mode in ("performance", "5fps", "5"),
+                        radio=True,
+                    ),
+                    pystray.MenuItem(
+                        "1 FPS (Eco / Idle)",
+                        self._make_fps_action("1fps"),
+                        checked=lambda it: self.state.fps_mode in ("1fps", "1", "eco"),
                         radio=True,
                     ),
                 ),
