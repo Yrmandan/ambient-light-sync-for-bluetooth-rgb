@@ -6,7 +6,9 @@ Coordinates display capture, color processing, BLE communication, and system tra
 from __future__ import annotations
 
 import asyncio
+import colorsys
 import logging
+import math
 import threading
 import time
 from typing import TYPE_CHECKING, Optional
@@ -119,17 +121,46 @@ async def ambient_sync_loop(
                 turned_off = False
                 try:
                     now = time.monotonic()
-                    if (now - last_grab_time) >= grab_interval:
-                        last_grab_time = now
-                        pixels = grabber.grab_thumbnail()
-                        tr, tg, tb = processor.process_frame(
-                            pixels,
-                            mode=state.mode,
-                            brightness=state.brightness,
-                        )
-                        target_color = (float(tr), float(tg), float(tb))
-                        if current_color is None:
-                            current_color = target_color
+                    sync_mode = getattr(state, "sync_mode", "screen").lower()
+                    if sync_mode == "static":
+                        sc = getattr(state, "static_color", (255, 255, 255))
+                        b = state.brightness
+                        target_color = (float(sc[0]) * b, float(sc[1]) * b, float(sc[2]) * b)
+                    elif sync_mode == "cycle":
+                        hue = (time.monotonic() / 6.0) % 1.0
+                        r_c, g_c, b_c = colorsys.hsv_to_rgb(hue, 1.0, state.brightness)
+                        target_color = (r_c * 255.0, g_c * 255.0, b_c * 255.0)
+                    elif sync_mode == "strobe":
+                        on = int(time.monotonic() * 5.0) % 2 == 0
+                        sc = getattr(state, "static_color", (255, 255, 255))
+                        b = state.brightness
+                        target_color = (float(sc[0]) * b, float(sc[1]) * b, float(sc[2]) * b) if on else (0.0, 0.0, 0.0)
+                    elif sync_mode == "pulse":
+                        phase = (math.sin(time.monotonic() * 2.5) + 1.0) / 2.0
+                        factor = (0.10 + 0.90 * phase) * state.brightness
+                        sc = getattr(state, "static_color", (255, 255, 255))
+                        target_color = (float(sc[0]) * factor, float(sc[1]) * factor, float(sc[2]) * factor)
+                    else:
+                        fps_mode = getattr(state, "fps_mode", "performance").lower()
+                        if fps_mode == "quality":
+                            active_interval = 0.066  # ~15 FPS
+                        elif fps_mode == "balanced":
+                            active_interval = 0.100  # ~10 FPS
+                        else:
+                            active_interval = 0.200  # ~5 FPS
+                        curr_interval = min(active_interval, grab_interval)
+                        if (now - last_grab_time) >= curr_interval:
+                            last_grab_time = now
+                            pixels = grabber.grab_thumbnail()
+                            tr, tg, tb = processor.process_frame(
+                                pixels,
+                                mode=state.mode,
+                                brightness=state.brightness,
+                            )
+                            target_color = (float(tr), float(tg), float(tb))
+
+                    if current_color is None:
+                        current_color = target_color
 
                     if current_color is not None:
                         # Smooth 25Hz interpolation step towards target color

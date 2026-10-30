@@ -20,7 +20,10 @@ class AppState:
         is_connected: bool = False,
         should_exit: bool = False,
         request_reconnect: bool = False,
-        color_order: str = "BGR",
+        color_order: str = "RGB",
+        fps_mode: str = "performance",
+        sync_mode: str = "screen",
+        static_color: tuple[int, int, int] = (255, 255, 255),
     ) -> None:
         self._lock = threading.Lock()
         self._active: bool = bool(active)
@@ -30,6 +33,39 @@ class AppState:
         self._should_exit: bool = bool(should_exit)
         self._request_reconnect: bool = bool(request_reconnect)
         self._color_order: str = str(color_order).upper().strip()
+        self._fps_mode: str = str(fps_mode).lower().strip()
+        self._sync_mode: str = str(sync_mode).lower().strip()
+        self._static_color: tuple[int, int, int] = tuple(int(c) for c in static_color[:3])
+
+    @property
+    def fps_mode(self) -> str:
+        with self._lock:
+            return self._fps_mode
+
+    @fps_mode.setter
+    def fps_mode(self, value: str) -> None:
+        with self._lock:
+            self._fps_mode = str(value).lower().strip()
+
+    @property
+    def sync_mode(self) -> str:
+        with self._lock:
+            return self._sync_mode
+
+    @sync_mode.setter
+    def sync_mode(self, value: str) -> None:
+        with self._lock:
+            self._sync_mode = str(value).lower().strip()
+
+    @property
+    def static_color(self) -> tuple[int, int, int]:
+        with self._lock:
+            return self._static_color
+
+    @static_color.setter
+    def static_color(self, value: tuple[int, int, int]) -> None:
+        with self._lock:
+            self._static_color = (int(value[0]), int(value[1]), int(value[2]))
 
     @property
     def color_order(self) -> str:
@@ -178,6 +214,121 @@ class TrayApp:
                 checked=lambda it: self.state.active,
             ),
             pystray.MenuItem(
+                "Lighting Source",
+                pystray.Menu(
+                    pystray.MenuItem(
+                        "Screen Sync (Ambilight)",
+                        self._make_sync_mode_action("screen"),
+                        checked=lambda it: self.state.sync_mode == "screen",
+                        radio=True,
+                    ),
+                    pystray.MenuItem(
+                        "Static Color",
+                        pystray.Menu(
+                            pystray.MenuItem(
+                                "Pick Custom Color...",
+                                self._open_color_picker,
+                            ),
+                            pystray.Menu.SEPARATOR,
+                            pystray.MenuItem(
+                                "Red",
+                                self._make_static_color_action((255, 0, 0)),
+                                checked=lambda it: self.state.sync_mode == "static" and self.state.static_color == (255, 0, 0),
+                                radio=True,
+                            ),
+                            pystray.MenuItem(
+                                "Green",
+                                self._make_static_color_action((0, 255, 0)),
+                                checked=lambda it: self.state.sync_mode == "static" and self.state.static_color == (0, 255, 0),
+                                radio=True,
+                            ),
+                            pystray.MenuItem(
+                                "Blue",
+                                self._make_static_color_action((0, 0, 255)),
+                                checked=lambda it: self.state.sync_mode == "static" and self.state.static_color == (0, 0, 255),
+                                radio=True,
+                            ),
+                            pystray.MenuItem(
+                                "Cyan",
+                                self._make_static_color_action((0, 255, 255)),
+                                checked=lambda it: self.state.sync_mode == "static" and self.state.static_color == (0, 255, 255),
+                                radio=True,
+                            ),
+                            pystray.MenuItem(
+                                "Yellow",
+                                self._make_static_color_action((255, 230, 0)),
+                                checked=lambda it: self.state.sync_mode == "static" and self.state.static_color == (255, 230, 0),
+                                radio=True,
+                            ),
+                            pystray.MenuItem(
+                                "Purple",
+                                self._make_static_color_action((200, 0, 255)),
+                                checked=lambda it: self.state.sync_mode == "static" and self.state.static_color == (200, 0, 255),
+                                radio=True,
+                            ),
+                            pystray.MenuItem(
+                                "Warm White",
+                                self._make_static_color_action((255, 180, 100)),
+                                checked=lambda it: self.state.sync_mode == "static" and self.state.static_color == (255, 180, 100),
+                                radio=True,
+                            ),
+                            pystray.MenuItem(
+                                "Cool White",
+                                self._make_static_color_action((255, 255, 255)),
+                                checked=lambda it: self.state.sync_mode == "static" and self.state.static_color == (255, 255, 255),
+                                radio=True,
+                            ),
+                        ),
+                    ),
+                    pystray.MenuItem(
+                        "Effects",
+                        pystray.Menu(
+                            pystray.MenuItem(
+                                "Rainbow Cycle",
+                                self._make_sync_mode_action("cycle"),
+                                checked=lambda it: self.state.sync_mode == "cycle",
+                                radio=True,
+                            ),
+                            pystray.MenuItem(
+                                "Strobe (Flash)",
+                                self._make_sync_mode_action("strobe"),
+                                checked=lambda it: self.state.sync_mode == "strobe",
+                                radio=True,
+                            ),
+                            pystray.MenuItem(
+                                "Pulse (Breathing)",
+                                self._make_sync_mode_action("pulse"),
+                                checked=lambda it: self.state.sync_mode == "pulse",
+                                radio=True,
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+            pystray.MenuItem(
+                "Capture Rate",
+                pystray.Menu(
+                    pystray.MenuItem(
+                        "Quality (15 FPS)",
+                        self._make_fps_action("quality"),
+                        checked=lambda it: self.state.fps_mode == "quality",
+                        radio=True,
+                    ),
+                    pystray.MenuItem(
+                        "Balanced (10 FPS)",
+                        self._make_fps_action("balanced"),
+                        checked=lambda it: self.state.fps_mode == "balanced",
+                        radio=True,
+                    ),
+                    pystray.MenuItem(
+                        "Performance (5 FPS - Low CPU)",
+                        self._make_fps_action("performance"),
+                        checked=lambda it: self.state.fps_mode == "performance",
+                        radio=True,
+                    ),
+                ),
+            ),
+            pystray.MenuItem(
                 "Mode",
                 pystray.Menu(
                     pystray.MenuItem(
@@ -293,6 +444,45 @@ class TrayApp:
         def _action(icon=None, item=None):
             self.state.color_order = order
         return _action
+
+    def _make_fps_action(self, fps_mode: str):
+        def _action(icon=None, item=None):
+            self.state.fps_mode = fps_mode
+        return _action
+
+    def _make_sync_mode_action(self, sync_mode: str):
+        def _action(icon=None, item=None):
+            self.state.sync_mode = sync_mode
+            self.state.active = True
+        return _action
+
+    def _make_static_color_action(self, color: tuple[int, int, int]):
+        def _action(icon=None, item=None):
+            self.state.static_color = color
+            self.state.sync_mode = "static"
+            self.state.active = True
+        return _action
+
+    def _open_color_picker(self, icon=None, item=None):
+        def _pick():
+            try:
+                import tkinter as tk
+                from tkinter import colorchooser
+                root = tk.Tk()
+                root.withdraw()
+                root.attributes("-topmost", True)
+                curr = self.state.static_color
+                hex_init = f"#{curr[0]:02x}{curr[1]:02x}{curr[2]:02x}"
+                result = colorchooser.askcolor(title="Choose Light Strip Color", initialcolor=hex_init)
+                root.destroy()
+                if result and result[0]:
+                    r, g, b = int(result[0][0]), int(result[0][1]), int(result[0][2])
+                    self.state.static_color = (r, g, b)
+                    self.state.sync_mode = "static"
+                    self.state.active = True
+            except Exception:
+                pass
+        threading.Thread(target=_pick, daemon=True).start()
 
     def _on_reconnect(self, icon=None, item=None) -> None:
         self.state.request_reconnect = True

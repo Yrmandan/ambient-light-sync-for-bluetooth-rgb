@@ -428,3 +428,49 @@ def test_tray_app_run_and_stop():
 
     app.stop()
     stop_mock.assert_called_once()
+
+
+def test_tray_app_fps_mode_selection():
+    """Verify selecting Capture Rate options updates state.fps_mode."""
+    state = AppState()
+    app = TrayApp(state)
+
+    rate_parent = _find_menu_item(app.icon.menu, "Capture Rate")
+    assert rate_parent is not None
+    assert rate_parent.submenu is not None
+
+    q15 = _find_menu_item(rate_parent.submenu, "Quality")
+    p5 = _find_menu_item(rate_parent.submenu, "Performance")
+    assert q15 is not None
+    assert p5 is not None
+
+    # Default is performance
+    assert state.fps_mode == "performance"
+    assert p5.checked is True
+
+    # Switch to quality
+    q15(app.icon)
+    assert state.fps_mode == "quality"
+    assert q15.checked is True
+
+
+def test_tray_app_lighting_source_selection():
+    """Verify selecting Lighting Source updates sync_mode and static_color."""
+    state = AppState()
+    app = TrayApp(state)
+
+    source_parent = _find_menu_item(app.icon.menu, "Lighting Source")
+    assert source_parent is not None
+    assert source_parent.submenu is not None
+
+    static_parent = _find_menu_item(source_parent.submenu, "Static Color")
+    assert static_parent is not None
+    assert static_parent.submenu is not None
+
+    red_item = _find_menu_item(static_parent.submenu, "Red")
+    assert red_item is not None
+
+    red_item(app.icon)
+    assert state.sync_mode == "static"
+    assert state.static_color == (255, 0, 0)
+    assert state.active is True
