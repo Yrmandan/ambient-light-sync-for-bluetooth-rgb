@@ -544,9 +544,9 @@ class TrayApp:
         )
 
         return pystray.Icon(
-            name=f"LotusAmbientSync_{uuid.uuid4().hex}",
+            name=f"DeskSync_{uuid.uuid4().hex}",
             icon=create_icon(),
-            title="Lotus Ambient Sync",
+            title="DeskSync",
             menu=menu,
         )
 

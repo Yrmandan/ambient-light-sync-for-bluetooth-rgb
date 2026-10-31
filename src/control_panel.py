@@ -46,7 +46,7 @@ class ControlPanel:
         self._is_open = True
         root = tk.Tk()
         self.root = root
-        root.title("Lotus Ambient Controller")
+        root.title("DeskSync Controller")
         root.geometry("490x780")
         root.resizable(False, False)
         root.configure(bg="#18181b")
@@ -57,7 +57,7 @@ class ControlPanel:
 
         tk.Label(
             hdr_frame,
-            text="Lotus Ambient Controller",
+            text="DeskSync Controller",
             font=("Segoe UI", 13, "bold"),
             bg="#18181b",
             fg="#ffffff",

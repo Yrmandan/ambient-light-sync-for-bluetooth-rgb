@@ -189,8 +189,8 @@ def test_tray_app_initialization():
     assert app.state is state
     assert app.on_exit_callback is exit_mock
     assert app.icon is not None
-    assert app.icon.name.startswith("LotusAmbientSync")
-    assert app.icon.title == "Lotus Ambient Sync"
+    assert app.icon.name.startswith("DeskSync")
+    assert app.icon.title == "DeskSync"
     assert app.icon.menu is not None
 
 
