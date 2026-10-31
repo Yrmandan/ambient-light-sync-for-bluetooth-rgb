@@ -1,7 +1,7 @@
 # DeskSync — Ambient Screen Light for Bluetooth RGB
 
 [![Release](https://img.shields.io/github/v/release/Yrmandan/ambient-light-sync-for-bluetooth-rgb?style=flat-square)](https://github.com/Yrmandan/ambient-light-sync-for-bluetooth-rgb/releases/latest)
-[![Download](https://img.shields.io/badge/Download-DeskSync.exe-brightgreen?style=flat-square&logo=windows)](https://github.com/Yrmandan/ambient-light-sync-for-bluetooth-rgb/releases/latest/download/DeskSync.exe)
+[![Download Zip](https://img.shields.io/badge/Download-DeskSync.zip-brightgreen?style=flat-square&logo=windows)](https://github.com/Yrmandan/ambient-light-sync-for-bluetooth-rgb/releases/latest/download/DeskSync-v1.0.0-Windows.zip)
 
 Real-time desktop ambient screen backlighting (Ambilight) for Bluetooth Low Energy (BLE) analog RGB light strips (compatible with **ELK-BLEDOB** / **Lotus Lantern** hardware controllers).
 
@@ -11,10 +11,13 @@ Runs discreetly in the Windows System Tray with an interactive live control pane
 
 ## 🚀 Quick Start (No Python Required)
 
-1. Download the standalone Windows executable: **[DeskSync.exe (v1.0.0)](https://github.com/Yrmandan/ambient-light-sync-for-bluetooth-rgb/releases/latest/download/DeskSync.exe)**.
-2. Double-click `DeskSync.exe`.
-3. The app connects automatically to your Bluetooth RGB controller and appears in the Windows System Tray.
-4. Right-click the tray icon to choose modes or open the **Interactive Control Panel**.
+1. Download **[DeskSync-v1.0.0-Windows.zip](https://github.com/Yrmandan/ambient-light-sync-for-bluetooth-rgb/releases/latest/download/DeskSync-v1.0.0-Windows.zip)** (Recommended Portable Package).
+2. Extract the zip folder anywhere on your PC.
+3. Double-click `DeskSync.exe`.
+4. The app connects automatically to your Bluetooth RGB controller and appears in the Windows System Tray.
+5. Right-click the tray icon to choose modes or open the **Interactive Control Panel**.
+
+*(Or download the standalone [DeskSync.exe](https://github.com/Yrmandan/ambient-light-sync-for-bluetooth-rgb/releases/latest/download/DeskSync.exe) directly).*
 
 ---
 
