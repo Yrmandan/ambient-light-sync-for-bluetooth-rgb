@@ -3,9 +3,15 @@
 [![Release](https://img.shields.io/github/v/release/Yrmandan/ambient-light-sync-for-bluetooth-rgb?style=flat-square)](https://github.com/Yrmandan/ambient-light-sync-for-bluetooth-rgb/releases/latest)
 [![Download Zip](https://img.shields.io/badge/Download-DeskSync.zip-brightgreen?style=flat-square&logo=windows)](https://github.com/Yrmandan/ambient-light-sync-for-bluetooth-rgb/releases/latest/download/DeskSync-v1.0.0-Windows.zip)
 
-Real-time desktop ambient screen backlighting (Ambilight) for Bluetooth Low Energy (BLE) analog RGB light strips (compatible with **ELK-BLEDOB** / **Lotus Lantern** hardware controllers).
+**DeskSync** is a lightweight Windows application that captures whatever is displayed on your monitor in real time and instantly mirrors the colors onto your Bluetooth RGB light strip behind your desk.
 
-Runs discreetly in the Windows System Tray with an interactive live control panel, hardware color calibration, multiple lighting effects, and an ultra-low latency DirectX/GDI capture engine.
+---
+
+### 💡 What is DeskSync for?
+- **Real-Time Screen Ambilight**: Reads the colors playing on your screen (games like *Valorant*, *GTA*, *Cyberpunk*, YouTube videos, movies) and synchronizes your LED light strip to match them in ultra-low latency (~35–45ms).
+- **No Expensive Hardware Needed**: Turn any budget Bluetooth Low Energy (BLE) analog 5050 RGB light strip (Lotus Lantern / ELK-BLEDOB) into an Ambilight setup without buying costly HDMI sync boxes or Raspberry Pi setups.
+- **Hardware Color Calibration**: Fixes physical LED imbalances so White looks pure clean white (not cold blue/cyan), Yellow looks warm and golden, and Pinks and Violets look rich and accurate.
+- **Zero Distraction**: Runs quietly in the Windows System Tray with almost zero CPU usage (<0.5% in Performance mode) and no mouse cursor flickering.
 
 ---
 

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import colorsys
+import os
+import sys
 import threading
 import tkinter as tk
 from tkinter import ttk
@@ -50,6 +52,18 @@ class ControlPanel:
         root.geometry("490x780")
         root.resizable(False, False)
         root.configure(bg="#18181b")
+
+        # Set window icon if available
+        for p in (
+            os.path.join(getattr(sys, "_MEIPASS", ""), "assets", "icon.ico"),
+            os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "icon.ico"),
+        ):
+            if os.path.exists(p):
+                try:
+                    root.iconbitmap(p)
+                    break
+                except Exception:
+                    pass
 
         # Header Title & Status
         hdr_frame = tk.Frame(root, bg="#18181b")
