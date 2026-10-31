@@ -1,8 +1,20 @@
 # Ambient Light Sync for Bluetooth RGB LED Strips
 
+[![Release](https://img.shields.io/github/v/release/Yrmandan/ambient-light-sync-for-bluetooth-rgb?style=flat-square)](https://github.com/Yrmandan/ambient-light-sync-for-bluetooth-rgb/releases/latest)
+[![Download](https://img.shields.io/badge/Download-LotusAmbientSync.exe-brightgreen?style=flat-square&logo=windows)](https://github.com/Yrmandan/ambient-light-sync-for-bluetooth-rgb/releases/latest/download/LotusAmbientSync.exe)
+
 Real-time desktop ambient screen backlighting (Ambilight) for Bluetooth Low Energy (BLE) analog RGB light strips powered by **Lotus Lantern** / **ELK-BLEDOB** controllers.
 
 Runs discreetly in the Windows System Tray with an interactive live control panel, hardware color calibration, multiple lighting effects, and an ultra-low latency DirectX/GDI capture engine.
+
+---
+
+## 🚀 Quick Start (No Python Required)
+
+1. Download the standalone Windows executable: **[LotusAmbientSync.exe (v1.0.0)](https://github.com/Yrmandan/ambient-light-sync-for-bluetooth-rgb/releases/latest/download/LotusAmbientSync.exe)**.
+2. Double-click `LotusAmbientSync.exe`.
+3. The app connects automatically to your Bluetooth RGB controller and appears in the Windows System Tray.
+4. Right-click the tray icon to choose modes or open the **Interactive Control Panel**.
 
 ---
 
