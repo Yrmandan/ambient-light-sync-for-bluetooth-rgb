@@ -44,37 +44,6 @@ except ImportError:  # pragma: no cover
 logger = logging.getLogger(__name__)
 
 
-def boost_process_priority() -> None:
-    """Elevate process priority and disable Windows 11 EcoQoS Power Throttling."""
-    import sys
-    if sys.platform == "win32":
-        try:
-            import ctypes
-            import ctypes.wintypes
-            kernel32 = ctypes.windll.kernel32
-            kernel32.GetCurrentProcess.restype = ctypes.c_void_p
-            h_proc = kernel32.GetCurrentProcess()
-
-            # Set HIGH_PRIORITY_CLASS (0x0080) so screen grab and BLE are never starved by games
-            kernel32.SetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.wintypes.DWORD]
-            kernel32.SetPriorityClass.restype = ctypes.wintypes.BOOL
-            kernel32.SetPriorityClass(h_proc, 0x0080)
-
-            # Disable Windows 11 EcoQoS / Power Throttling
-            class PROCESS_POWER_THROTTLING_STATE(ctypes.Structure):
-                _fields_ = [
-                    ("Version", ctypes.wintypes.DWORD),
-                    ("ControlMask", ctypes.wintypes.DWORD),
-                    ("StateMask", ctypes.wintypes.DWORD),
-                ]
-            kernel32.SetProcessInformation.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.wintypes.DWORD]
-            kernel32.SetProcessInformation.restype = ctypes.wintypes.BOOL
-            throttling = PROCESS_POWER_THROTTLING_STATE(1, 0x1, 0)
-            kernel32.SetProcessInformation(h_proc, 4, ctypes.byref(throttling), ctypes.sizeof(throttling))
-        except Exception:
-            pass
-
-
 async def ambient_sync_loop(
     state: AppState,
     ble: BLEController,
@@ -100,8 +69,6 @@ async def ambient_sync_loop(
     last_grab_time = 0.0
     current_color: Optional[tuple[float, float, float]] = None
     target_color: tuple[float, float, float] = (0.0, 0.0, 0.0)
-    last_sent_color: Optional[tuple[int, int, int]] = None
-    last_sent_time = 0.0
     last_reconnect_attempt = 0.0
     turned_off = False
     last_connected_status: Optional[bool] = None
@@ -282,10 +249,7 @@ async def ambient_sync_loop(
                         elif order == "GBR":
                             out_r, out_g, out_b = out_g, out_b, out_r
 
-                        if (out_r, out_g, out_b) != last_sent_color or (now - last_sent_time) >= 1.5:
-                            last_sent_color = (out_r, out_g, out_b)
-                            last_sent_time = now
-                            await ble.send_color(out_r, out_g, out_b)
+                        await ble.send_color(out_r, out_g, out_b)
                 except Exception as e:
                     logger.warning("Error during active sync cycle: %s", e)
                 state.is_connected = bool(ble.is_connected)
@@ -341,7 +305,6 @@ def main() -> None:
         from src.tray_app import AppState, TrayApp
 
     ensure_default_desktop()
-    boost_process_priority()
     state = AppState(fps_mode="quality")
     ble = BLEController()
     processor = ColorProcessor(alpha=0.85)
@@ -353,7 +316,6 @@ def main() -> None:
 
     def run_worker() -> None:
         ensure_default_desktop()
-        boost_process_priority()
         grabber = ScreenGrabber()
         asyncio.run(
             ambient_sync_loop(
