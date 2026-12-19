@@ -52,6 +52,7 @@ async def ambient_sync_loop(
     target_fps: float = 25.0,
     reconnect_interval: float = 3.0,
     on_state_change: Optional[Callable[[], None]] = None,
+    on_bluetooth_off: Optional[Callable[[], None]] = None,
 ) -> None:
     """Core background async loop that coordinates screen capture, color processing, and BLE updates.
 
@@ -72,6 +73,21 @@ async def ambient_sync_loop(
     last_reconnect_attempt = 0.0
     turned_off = False
     last_connected_status: Optional[bool] = None
+    last_monitor_index = getattr(state, "monitor_index", 1)
+    bt_off_notified = False
+
+    def notify_bt_state() -> None:
+        nonlocal bt_off_notified
+        if getattr(ble, "bluetooth_off", False) is True:
+            if not bt_off_notified:
+                bt_off_notified = True
+                if on_bluetooth_off is not None:
+                    try:
+                        on_bluetooth_off()
+                    except Exception:
+                        pass
+        else:
+            bt_off_notified = False
 
     def notify_status() -> None:
         nonlocal last_connected_status
@@ -97,6 +113,7 @@ async def ambient_sync_loop(
                     logger.warning("BLE connection request failed: %s", e)
                 state.is_connected = bool(ble.is_connected)
                 notify_status()
+                notify_bt_state()
 
             # Sync connection state
             state.is_connected = bool(ble.is_connected)
@@ -112,9 +129,12 @@ async def ambient_sync_loop(
                         logger.warning("Periodic BLE reconnect failed: %s", e)
                     state.is_connected = bool(ble.is_connected)
                     notify_status()
+                    notify_bt_state()
 
                 await asyncio.sleep(frame_duration)
                 continue
+
+            bt_off_notified = False
 
             # Light strip is connected
             if state.active:
@@ -190,6 +210,11 @@ async def ambient_sync_loop(
                         curr_interval = 0.0 if target_fps > 30.0 else min(active_interval, grab_interval)
                         if (now - last_grab_time) >= curr_interval:
                             last_grab_time = now
+                            curr_monitor = getattr(state, "monitor_index", 1)
+                            if curr_monitor != last_monitor_index:
+                                last_monitor_index = curr_monitor
+                                if hasattr(grabber, "set_monitor"):
+                                    grabber.set_monitor(curr_monitor)
                             pixels = grabber.grab_thumbnail()
                             tr, tg, tb = processor.process_frame(
                                 pixels,
@@ -316,7 +341,7 @@ def main() -> None:
 
     def run_worker() -> None:
         ensure_default_desktop()
-        grabber = ScreenGrabber()
+        grabber = ScreenGrabber(monitor_index=state.monitor_index)
         asyncio.run(
             ambient_sync_loop(
                 state,
@@ -324,6 +349,7 @@ def main() -> None:
                 grabber,
                 processor,
                 on_state_change=tray_app.update_menu,
+                on_bluetooth_off=tray_app.show_bluetooth_off_popup,
             )
         )
 

@@ -393,3 +393,49 @@ def test_adaptive_smooth_transition():
         assert 0 <= b <= 255
 
 
+
+
+def test_ambient_sync_loop_monitor_switch_and_bt_off_popup():
+    state = DummyState()
+    state.monitor_index = 1
+
+    ble = MagicMock()
+    ble.is_connected = False
+    ble.bluetooth_off = True
+    ble.connect = AsyncMock(return_value=False)
+    ble.disconnect = AsyncMock()
+
+    grabber = MagicMock()
+    grabber.grab_thumbnail.return_value = [(10, 20, 30)]
+    processor = MagicMock()
+    processor.process_frame.return_value = (10, 20, 30)
+
+    bt_off_cb = MagicMock()
+    iters = 0
+
+    async def mock_sleep(delay):
+        nonlocal iters
+        iters += 1
+        if iters == 2:
+            # Now simulate BT turned on and connected, and user switching monitor
+            ble.bluetooth_off = False
+            ble.is_connected = True
+            state.monitor_index = 2
+        elif iters >= 4:
+            state.should_exit = True
+
+    with patch("asyncio.sleep", side_effect=mock_sleep):
+        run_async(
+            ambient_sync_loop(
+                state,
+                ble,
+                grabber,
+                processor,
+                target_fps=100.0,
+                reconnect_interval=0.0,
+                on_bluetooth_off=bt_off_cb,
+            )
+        )
+
+    bt_off_cb.assert_called_once()
+    grabber.set_monitor.assert_called_with(2)

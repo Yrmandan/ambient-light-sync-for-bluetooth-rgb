@@ -49,7 +49,7 @@ class ControlPanel:
         root = tk.Tk()
         self.root = root
         root.title("DeskSync Controller")
-        root.geometry("490x780")
+        root.geometry("490x810")
         root.resizable(False, False)
         root.configure(bg="#18181b")
 
@@ -372,6 +372,28 @@ class ControlPanel:
                 activebackground="#18181b",
                 activeforeground="#ffffff",
                 command=lambda f=f_id: setattr(self.state, "fps_mode", f),
+            )
+            rb.pack(side="left", padx=4)
+
+        from src.screen_grabber import get_monitors
+        mon_frame = tk.Frame(sec3, bg="#18181b")
+        mon_frame.pack(fill="x", padx=8, pady=(2, 4))
+        tk.Label(mon_frame, text="Display:", bg="#18181b", fg="#d4d4d8", font=("Segoe UI", 8)).pack(side="left")
+
+        mon_var = tk.IntVar(value=getattr(self.state, "monitor_index", 1))
+        for m_idx, m_label in get_monitors():
+            short_label = "All" if m_idx == 0 else f"Screen {m_idx}"
+            rb = tk.Radiobutton(
+                mon_frame,
+                text=short_label,
+                value=m_idx,
+                variable=mon_var,
+                bg="#18181b",
+                fg="#ffffff",
+                selectcolor="#27272a",
+                activebackground="#18181b",
+                activeforeground="#ffffff",
+                command=lambda idx=m_idx: setattr(self.state, "monitor_index", idx),
             )
             rb.pack(side="left", padx=4)
 

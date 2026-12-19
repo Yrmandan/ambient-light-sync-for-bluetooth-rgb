@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
+import os
+import sys
 import threading
 import uuid
+import webbrowser
 from typing import Any, Callable, Optional
 from PIL import Image, ImageDraw
 import pystray
@@ -28,6 +32,7 @@ class AppState:
         color_calibration: bool = True,
         calibration_green_gain: float = 0.232,
         calibration_blue_gain: float = 0.355,
+        monitor_index: int = 1,
     ) -> None:
         self._lock = threading.Lock()
         self._active: bool = bool(active)
@@ -44,6 +49,17 @@ class AppState:
         self._color_calibration: bool = bool(color_calibration)
         self._calibration_green_gain: float = float(calibration_green_gain)
         self._calibration_blue_gain: float = float(calibration_blue_gain)
+        self._monitor_index: int = int(monitor_index)
+
+    @property
+    def monitor_index(self) -> int:
+        with self._lock:
+            return self._monitor_index
+
+    @monitor_index.setter
+    def monitor_index(self, value: int) -> None:
+        with self._lock:
+            self._monitor_index = max(0, int(value))
 
     @property
     def color_calibration(self) -> bool:
@@ -246,6 +262,8 @@ class TrayApp:
     ) -> None:
         self.state = state
         self.on_exit_callback = on_exit_callback
+        self._bt_popup_open = False
+        self._update_checking = False
         self.icon = self._build_icon()
 
     def _build_icon(self) -> pystray.Icon:
@@ -411,6 +429,10 @@ class TrayApp:
                 ),
             ),
             pystray.MenuItem(
+                "Display / Screen",
+                pystray.Menu(self._build_display_menu_items),
+            ),
+            pystray.MenuItem(
                 "Capture Rate",
                 pystray.Menu(
                     pystray.MenuItem(
@@ -538,6 +560,10 @@ class TrayApp:
                 self._on_reconnect,
             ),
             pystray.MenuItem(
+                "Check for Updates...",
+                self._on_check_updates,
+            ),
+            pystray.MenuItem(
                 "Exit",
                 self._on_exit,
             ),
@@ -618,6 +644,123 @@ class TrayApp:
             except Exception:
                 pass
         threading.Thread(target=_pick, daemon=True).start()
+
+    def _build_display_menu_items(self) -> list[pystray.MenuItem]:
+        from src.screen_grabber import get_monitors
+        items = []
+        for idx, label in get_monitors():
+            items.append(
+                pystray.MenuItem(
+                    label,
+                    self._make_monitor_action(idx),
+                    checked=lambda it, m_idx=idx: self.state.monitor_index == m_idx,
+                    radio=True,
+                )
+            )
+        return items
+
+    def _make_monitor_action(self, monitor_index: int):
+        def _action(icon=None, item=None):
+            self.state.monitor_index = monitor_index
+        return _action
+
+    def _on_check_updates(self, icon=None, item=None) -> None:
+        if self._update_checking:
+            return
+        self._update_checking = True
+
+        def _check():
+            try:
+                import tkinter as tk
+                from tkinter import messagebox
+                from src.updater import APP_VERSION, check_for_updates, download_and_apply_update
+
+                info = check_for_updates()
+                root = tk.Tk()
+                root.withdraw()
+                root.attributes("-topmost", True)
+                if info is None:
+                    messagebox.showinfo(
+                        "DeskSync Updates",
+                        f"You are running the latest version (v{APP_VERSION}).",
+                        parent=root,
+                    )
+                    root.destroy()
+                elif getattr(sys, "frozen", False):
+                    proceed = messagebox.askyesno(
+                        "DeskSync Update Available",
+                        f"DeskSync {info['version']} is available (current: v{APP_VERSION}).\n\n"
+                        "Download and install now? DeskSync will restart automatically.",
+                        parent=root,
+                    )
+                    root.destroy()
+                    if proceed:
+                        download_and_apply_update(info["url"], info["name"], self._on_exit)
+                else:
+                    open_page = messagebox.askyesno(
+                        "DeskSync Update Available",
+                        f"DeskSync {info['version']} is available on GitHub (current: v{APP_VERSION}).\n\n"
+                        "Open the release page in your browser?",
+                        parent=root,
+                    )
+                    root.destroy()
+                    if open_page and info.get("html_url"):
+                        webbrowser.open(info["html_url"])
+            except Exception as exc:
+                try:
+                    import tkinter as tk
+                    from tkinter import messagebox
+                    root = tk.Tk()
+                    root.withdraw()
+                    root.attributes("-topmost", True)
+                    messagebox.showerror(
+                        "DeskSync Update Error",
+                        f"Could not check for updates:\n{exc}",
+                        parent=root,
+                    )
+                    root.destroy()
+                except Exception:
+                    pass
+            finally:
+                self._update_checking = False
+
+        threading.Thread(target=_check, daemon=True).start()
+
+    def show_bluetooth_off_popup(self) -> None:
+        """Show a one-shot popup prompting the user to turn on Bluetooth."""
+        if self._bt_popup_open:
+            return
+        self._bt_popup_open = True
+
+        def _prompt():
+            try:
+                import tkinter as tk
+                from tkinter import messagebox
+                from src.ble_controller import enable_bluetooth
+
+                root = tk.Tk()
+                root.withdraw()
+                root.attributes("-topmost", True)
+                turn_on = messagebox.askyesno(
+                    "DeskSync — Bluetooth is Turned Off",
+                    "Your PC's Bluetooth is currently turned off.\n"
+                    "DeskSync needs Bluetooth to control your RGB light strip.\n\n"
+                    "Turn on Bluetooth now?",
+                    parent=root,
+                )
+                root.destroy()
+                if turn_on:
+                    turned_on = asyncio.run(enable_bluetooth())
+                    if turned_on:
+                        self.state.request_reconnect = True
+                    elif sys.platform == "win32":
+                        os.startfile("ms-settings:bluetooth")
+            except Exception:
+                pass
+            finally:
+                self._bt_popup_open = False
+
+        threading.Thread(target=_prompt, daemon=True).start()
 
     def _on_reconnect(self, icon=None, item=None) -> None:
         self.state.request_reconnect = True

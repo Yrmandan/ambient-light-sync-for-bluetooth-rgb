@@ -546,3 +546,20 @@ def test_tray_app_effect_speed_selection():
     hyper_item(app.icon)
     assert state.effect_speed == 2.5
 
+
+
+def test_tray_app_display_and_update_menu():
+    """Verify Display / Screen submenu and Check for Updates menu item exist."""
+    state = AppState()
+    fake_monitors = [(0, "All Displays (Combined)"), (1, "Display 1 - Primary"), (2, "Display 2")]
+    with patch("src.screen_grabber.get_monitors", return_value=fake_monitors):
+        app = TrayApp(state)
+        display_parent = _find_menu_item(app.icon.menu, "Display / Screen")
+        assert display_parent is not None
+        d2_item = _find_menu_item(display_parent.submenu, "Display 2")
+        assert d2_item is not None
+        d2_item(app.icon)
+        assert state.monitor_index == 2
+
+        update_item = _find_menu_item(app.icon.menu, "Check for Updates")
+        assert update_item is not None

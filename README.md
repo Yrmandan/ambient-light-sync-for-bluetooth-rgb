@@ -1,7 +1,7 @@
 # DeskSync — Ambient Screen Light for Bluetooth RGB
 
 [![Release](https://img.shields.io/github/v/release/Yrmandan/ambient-light-sync-for-bluetooth-rgb?style=flat-square)](https://github.com/Yrmandan/ambient-light-sync-for-bluetooth-rgb/releases/latest)
-[![Download Zip](https://img.shields.io/badge/Download-DeskSync.zip-brightgreen?style=flat-square&logo=windows)](https://github.com/Yrmandan/ambient-light-sync-for-bluetooth-rgb/releases/latest/download/DeskSync-v1.0.0-Windows.zip)
+[![Download Zip](https://img.shields.io/badge/Download-DeskSync.zip-brightgreen?style=flat-square&logo=windows)](https://github.com/Yrmandan/ambient-light-sync-for-bluetooth-rgb/releases/latest/download/DeskSync-v1.1.0-Windows.zip)
 
 **DeskSync** is a lightweight Windows application that captures whatever is displayed on your monitor in real time and instantly mirrors the colors onto your Bluetooth RGB light strip behind your desk.
 
@@ -17,7 +17,7 @@
 
 ## 🚀 Quick Start (No Python Required)
 
-1. Download **[DeskSync-v1.0.0-Windows.zip](https://github.com/Yrmandan/ambient-light-sync-for-bluetooth-rgb/releases/latest/download/DeskSync-v1.0.0-Windows.zip)** (Recommended Portable Package).
+1. Download **[DeskSync-v1.1.0-Windows.zip](https://github.com/Yrmandan/ambient-light-sync-for-bluetooth-rgb/releases/latest/download/DeskSync-v1.1.0-Windows.zip)** (Recommended Portable Package).
 2. Extract the zip folder anywhere on your PC.
 3. Double-click `DeskSync.exe`.
 4. The app connects automatically to your Bluetooth RGB controller and appears in the Windows System Tray.

@@ -35,34 +35,79 @@ def ensure_default_desktop() -> None:
             pass
 
 
+def get_monitors() -> list[tuple[int, str]]:
+    """Return a list of (monitor_index, label) tuples for connected displays."""
+    ensure_default_desktop()
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            with mss.mss() as sct:
+                monitors = sct.monitors
+                if not monitors:
+                    return [(0, "All Displays")]
+                result: list[tuple[int, str]] = []
+                if len(monitors) > 2:
+                    result.append((0, "All Displays (Combined)"))
+                for idx in range(1, len(monitors)):
+                    m = monitors[idx]
+                    suffix = " - Primary" if idx == 1 else ""
+                    result.append((idx, f"Display {idx} ({m['width']}x{m['height']}){suffix}"))
+                if not result:
+                    m = monitors[0]
+                    result.append((0, f"Display 1 ({m['width']}x{m['height']})"))
+                return result
+    except Exception:
+        return [(1, "Display 1 (Primary)")]
+
+
 class ScreenGrabber:
     """Captures desktop screen frames and downsamples them to thumbnail dimensions.
 
     Uses DirectX / GDI screen capture via mss and fast downsampling via Pillow.
     """
 
-    def __init__(self, target_width: int = 32, target_height: int = 18) -> None:
+    def __init__(
+        self,
+        target_width: int = 32,
+        target_height: int = 18,
+        monitor_index: int = 1,
+    ) -> None:
         """Initialize ScreenGrabber.
 
         Args:
             target_width: Thumbnail width in pixels (default 32).
             target_height: Thumbnail height in pixels (default 18).
+            monitor_index: Display index in mss.monitors (0=all, 1=primary, 2=secondary, etc.).
         """
         ensure_default_desktop()
         disable_captureblt()
         self.target_width: int = target_width
         self.target_height: int = target_height
+        self.monitor_index: int = monitor_index
+        self.monitor: dict[str, Any] = {"left": 0, "top": 0, "width": 1920, "height": 1080}
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", DeprecationWarning)
             self.sct: Optional[Any] = mss.mss()
 
-        # mss.monitors[0] is all monitors combined; [1] is the primary display.
-        if len(self.sct.monitors) > 1:
-            self.monitor: dict[str, Any] = self.sct.monitors[1]
-        elif self.sct.monitors:
-            self.monitor = self.sct.monitors[0]
-        else:
+        self.set_monitor(monitor_index)
+
+    def set_monitor(self, monitor_index: int) -> None:
+        """Select which monitor to capture (0=all combined, 1=primary, 2=secondary, ...)."""
+        if self.sct is None:
+            return
+        monitors = self.sct.monitors
+        if not monitors:
             self.monitor = {"left": 0, "top": 0, "width": 1920, "height": 1080}
+            self.monitor_index = 0
+            return
+
+        if 0 <= monitor_index < len(monitors):
+            self.monitor = monitors[monitor_index]
+            self.monitor_index = monitor_index
+        else:
+            fallback = 1 if len(monitors) > 1 else 0
+            self.monitor = monitors[fallback]
+            self.monitor_index = fallback
 
     def grab_thumbnail(self) -> list[tuple[int, int, int]]:
         """Grab a desktop frame and resize it to target thumbnail dimensions.

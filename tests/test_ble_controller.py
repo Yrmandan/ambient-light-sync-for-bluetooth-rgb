@@ -384,3 +384,14 @@ def test_ble_controller_on_disconnected_callback():
     controller._on_disconnected(mock_client)
     assert controller.is_connected is False
     assert controller.client is None
+
+
+def test_ble_controller_bluetooth_off_sets_flag():
+    async def run():
+        controller = BLEController()
+        with patch("src.ble_controller.is_bluetooth_enabled", AsyncMock(return_value=False)):
+            result = await controller.connect()
+            assert result is False
+            assert controller.bluetooth_off is True
+
+    asyncio.run(run())

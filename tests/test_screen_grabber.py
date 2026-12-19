@@ -143,3 +143,30 @@ def test_live_screen_grabber_optional():
                 assert all(0 <= c <= 255 for c in px)
     except ScreenShotError:
         pytest.skip("Physical desktop not available in headless/service environment.")
+
+
+def test_multi_monitor_selection(mock_mss):
+    """Test ScreenGrabber supports selecting secondary monitor or all combined, with fallback."""
+    grabber_2 = ScreenGrabber(monitor_index=2)
+    assert grabber_2.monitor_index == 2
+    assert grabber_2.monitor == mock_mss.monitors[2]
+
+    grabber_2.set_monitor(0)
+    assert grabber_2.monitor_index == 0
+    assert grabber_2.monitor == mock_mss.monitors[0]
+
+    # Out-of-range monitor falls back to primary (1)
+    grabber_2.set_monitor(99)
+    assert grabber_2.monitor_index == 1
+    assert grabber_2.monitor == mock_mss.monitors[1]
+
+
+def test_get_monitors_lists_all_displays(mock_mss):
+    """Test get_monitors returns All Displays + individual displays when >1 monitor."""
+    from src.screen_grabber import get_monitors
+    mock_mss.__enter__.return_value = mock_mss
+    monitors = get_monitors()
+    assert monitors[0][0] == 0
+    assert "All Displays" in monitors[0][1]
+    assert monitors[1][0] == 1
+    assert monitors[2][0] == 2

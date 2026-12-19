@@ -2,11 +2,51 @@
 
 import asyncio
 import logging
+import sys
 from typing import Any, Optional, Union
 
 from bleak import BleakClient, BleakError
 
 logger = logging.getLogger(__name__)
+
+
+async def is_bluetooth_enabled() -> Optional[bool]:
+    """Check if the Windows Bluetooth radio is turned ON.
+
+    Returns:
+        True if a Bluetooth radio is ON, False if Bluetooth radios exist and all are OFF,
+        or None if status cannot be determined (e.g., non-Windows or missing WinRT).
+    """
+    if sys.platform != "win32":
+        return None
+    try:
+        from winrt.windows.devices.radios import Radio, RadioKind, RadioState
+
+        radios = await Radio.get_radios_async()
+        bt_radios = [r for r in radios if r.kind == RadioKind.BLUETOOTH]
+        if not bt_radios:
+            return None
+        return any(r.state == RadioState.ON for r in bt_radios)
+    except Exception:
+        return None
+
+
+async def enable_bluetooth() -> bool:
+    """Attempt to turn ON the Windows Bluetooth radio via WinRT."""
+    if sys.platform != "win32":
+        return False
+    try:
+        from winrt.windows.devices.radios import Radio, RadioAccessStatus, RadioKind, RadioState
+
+        radios = await Radio.get_radios_async()
+        for r in radios:
+            if r.kind == RadioKind.BLUETOOTH and r.state != RadioState.ON:
+                status = await r.set_state_async(RadioState.ON)
+                if status == RadioAccessStatus.ALLOWED:
+                    return True
+        return False
+    except Exception:
+        return False
 
 DEFAULT_BLE_ADDRESS = "BE:37:0C:00:3F:54"
 DEFAULT_CHAR_UUID = "0000fff3-0000-1000-8000-00805f9b34fb"
@@ -53,6 +93,7 @@ class BLEController:
         self.client: Optional[BleakClient] = None
         self._target_char: Any = None
         self._lock: asyncio.Lock = asyncio.Lock()
+        self.bluetooth_off: bool = False
 
     @property
     def is_connected(self) -> bool:
@@ -69,9 +110,17 @@ class BLEController:
         """Connect to the BLE device, discover characteristic, and send power-on packet."""
         async with self._lock:
             if self.is_connected:
+                self.bluetooth_off = False
                 return True
 
             await self._cleanup_client()
+
+            bt_enabled = await is_bluetooth_enabled()
+            if bt_enabled is False:
+                self.bluetooth_off = True
+                logger.warning("Bluetooth adapter is turned off.")
+                return False
+            self.bluetooth_off = False
 
             logger.info("Connecting to BLE device at %s...", self.address)
             client = BleakClient(self.address, disconnected_callback=self._on_disconnected)
@@ -91,10 +140,14 @@ class BLEController:
                 await client.write_gatt_char(self._target_char, make_turn_on_packet(), response=False)
 
                 self.client = client
+                self.bluetooth_off = False
                 logger.info("Successfully connected to %s", self.address)
                 return True
 
             except (BleakError, TimeoutError, asyncio.TimeoutError, Exception) as exc:
+                msg = str(exc).lower()
+                if "not turned on" in msg or "radio" in msg or await is_bluetooth_enabled() is False:
+                    self.bluetooth_off = True
                 logger.warning("Failed to connect to %s: %s", self.address, exc)
                 await self._cleanup_client(client)
                 return False
